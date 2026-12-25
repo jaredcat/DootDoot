@@ -56,10 +56,19 @@ List<RouteBase> _moreChildRoutes(List<ProMoreRoute> proRoutes) => [
     builder: (context, state) =>
         NoteEditorPage(uid: state.pathParameters['uid']),
   ),
-  GoRoute(path: 'search', builder: (context, state) => const SearchPage()),
-  GoRoute(path: 'views', builder: (context, state) => const ViewsPage()),
+  GoRoute(
+    path: 'search',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => const SearchPage(),
+  ),
+  GoRoute(
+    path: 'views',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => const ViewsPage(),
+  ),
   GoRoute(
     path: 'views/:uid',
+    parentNavigatorKey: rootNavigatorKey,
     builder: (context, state) =>
         ViewDetailPage(uid: state.pathParameters['uid']!),
   ),

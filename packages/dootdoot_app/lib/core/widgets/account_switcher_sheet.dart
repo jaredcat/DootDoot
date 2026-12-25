@@ -25,57 +25,61 @@ class AccountSwitcherSheet extends ConsumerWidget {
     ref.watch(proControllerProvider);
 
     return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(
-              'Accounts',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            trailing: TextButton(
-              onPressed: () {
-                // go() switches the shell to the More branch. push() stacks
-                // /more/accounts onto the current tab and leaves the shell FAB up.
-                Navigator.pop(context);
-                context.go('/more/accounts');
-              },
-              child: const Text('Manage'),
-            ),
-          ),
-          ...accounts.map((account) {
-            final selected = account.id == activeId;
-            return ListTile(
-              leading: Icon(
-                selected ? Symbols.check_circle : Symbols.circle,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(
+                'Accounts',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              title: Text(account.label),
-              subtitle: Text('${account.email}\n${account.hostLabel}'),
-              isThreeLine: true,
+              trailing: TextButton(
+                onPressed: () {
+                  // go() switches the shell to the More branch. push() stacks
+                  // /more/accounts onto the current tab and leaves the shell FAB up.
+                  Navigator.pop(context);
+                  context.go('/more/accounts');
+                },
+                child: const Text('Manage'),
+              ),
+            ),
+            ...accounts.map((account) {
+              final selected = account.id == activeId;
+              return ListTile(
+                leading: Icon(selected ? Symbols.check_circle : Symbols.circle),
+                title: Text(account.label),
+                subtitle: Text('${account.email}\n${account.hostLabel}'),
+                isThreeLine: true,
+                onTap: () async {
+                  await ref
+                      .read(activeAccountIdProvider.notifier)
+                      .switchTo(account.id);
+                  if (context.mounted) Navigator.pop(context);
+                },
+              );
+            }),
+            ListTile(
+              leading: const Icon(Symbols.add),
+              title: const Text('Add account'),
+              trailing:
+                  canAddAccount(
+                    accountCount: accounts.length,
+                    controller: ref.read(proControllerProvider.notifier),
+                  )
+                  ? null
+                  : const ProBadge(),
               onTap: () async {
-                await ref
-                    .read(activeAccountIdProvider.notifier)
-                    .switchTo(account.id);
-                if (context.mounted) Navigator.pop(context);
+                Navigator.pop(context);
+                await showAddAccountChooser(context);
               },
-            );
-          }),
-          ListTile(
-            leading: const Icon(Symbols.add),
-            title: const Text('Add account'),
-            trailing: canAddAccount(
-                  accountCount: accounts.length,
-                  controller: ref.read(proControllerProvider.notifier),
-                )
-                ? null
-                : const ProBadge(),
-            onTap: () async {
-              Navigator.pop(context);
-              await showAddAccountChooser(context);
-            },
-          ),
-          const SizedBox(height: 8),
-        ],
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

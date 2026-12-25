@@ -9,6 +9,10 @@ import '../../core/edit_history/edit_history.dart';
 import '../../core/edit_history/edit_overlay.dart';
 import '../../core/offline/offline_write_coordinator.dart';
 import '../../core/providers.dart';
+import '../../core/widgets/doot_empty_state.dart';
+import '../../core/widgets/doot_error_pane.dart';
+import '../../core/widgets/quick_add_sheet.dart';
+import '../../core/widgets/shell_list_padding.dart';
 import '../tasks/task_actions.dart';
 import '../tasks/task_providers.dart';
 import '../tasks/task_tile.dart';
@@ -55,32 +59,53 @@ class AreaDetailPage extends ConsumerWidget {
 
     return async.when(
       skipLoadingOnReload: true,
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => Scaffold(
+        appBar: AppBar(title: const Text('Area')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text(e.toString())),
+        appBar: AppBar(title: const Text('Area')),
+        body: DootErrorPane(
+          message: friendlyErrorMessage(e),
+          onRetry: () => ref.invalidate(areaDetailProvider(uid)),
+        ),
       ),
       data: (data) {
         final area = data.$1;
         final tasks = mergeTaskOverlay(data.$2, overlay.tasks);
         return Scaffold(
           appBar: AppBar(
-            title: Text(area.name),
+            title: Text(
+              area.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             actions: [
               IconButton(
+                tooltip: 'Edit area',
                 icon: const Icon(Symbols.edit),
                 onPressed: () => _edit(context, ref, area),
               ),
-              IconButton(
-                icon: const Icon(Symbols.delete),
-                onPressed: () => _delete(context, ref, area),
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (value) {
+                  if (value == 'delete') _delete(context, ref, area);
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
               ),
             ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            tooltip: 'Add task',
+            onPressed: () => showQuickAddSheet(context),
+            child: const Icon(Symbols.add),
           ),
           body: RefreshIndicator(
             onRefresh: () async => ref.invalidate(areaDetailProvider(uid)),
             child: ListView(
+              padding: shellListPadding(context, fab: true, top: 0),
               children: [
                 if (area.description != null && area.description!.isNotEmpty)
                   Padding(
@@ -89,9 +114,12 @@ class AreaDetailPage extends ConsumerWidget {
                   ),
                 const Divider(),
                 if (tasks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: Text('No tasks in this area')),
+                  DootEmptyState(
+                    icon: Symbols.check_circle,
+                    title: 'No tasks in this area',
+                    body: 'Add a task, then set this area on it.',
+                    actionLabel: 'Add task',
+                    onAction: () => showQuickAddSheet(context),
                   ),
                 ...tasks.map(
                   (task) => TaskTile(

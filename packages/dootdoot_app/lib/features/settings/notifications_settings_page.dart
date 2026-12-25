@@ -35,12 +35,22 @@ class NotificationsSettingsPage extends ConsumerWidget {
           ListTile(
             title: const Text('Permission'),
             subtitle: Text(statusLabel),
-            trailing: TextButton(
-              onPressed: () async {
-                await service.openSystemNotificationSettings();
-                ref.invalidate(notificationAuthorizationProvider);
-              },
-              child: const Text('System settings'),
+            onTap: () async {
+              await service.openSystemNotificationSettings();
+              ref.invalidate(notificationAuthorizationProvider);
+            },
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextButton(
+                onPressed: () async {
+                  await service.openSystemNotificationSettings();
+                  ref.invalidate(notificationAuthorizationProvider);
+                },
+                child: const Text('System settings'),
+              ),
             ),
           ),
           if (prefs.permissionAsked &&

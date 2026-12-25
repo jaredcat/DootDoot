@@ -5,7 +5,10 @@ import 'package:tududi_api/tududi_api.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/providers.dart';
+import '../../core/widgets/doot_empty_state.dart';
+import '../../core/widgets/doot_error_pane.dart';
 import '../../core/widgets/shell_app_bar_actions.dart';
+import '../../core/widgets/shell_list_padding.dart';
 import '../tasks/task_providers.dart';
 import 'area_edit_sheet.dart';
 
@@ -22,29 +25,51 @@ class AreasPage extends ConsumerWidget {
         actions: const [ShellAppBarActions()],
       ),
       floatingActionButton: FloatingActionButton(
+        tooltip: 'New area',
         onPressed: () => _createArea(context, ref),
         child: const Icon(Symbols.add),
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(e.toString())),
+        error: (e, _) => DootErrorPane(
+          message: friendlyErrorMessage(e),
+          onRetry: () => ref.invalidate(areasProvider),
+        ),
         data: (areas) {
           if (areas.isEmpty) {
-            return const Center(child: Text('No areas yet'));
+            return DootEmptyRefresh(
+              onRefresh: () async => ref.invalidate(areasProvider),
+              child: DootEmptyState(
+                icon: Symbols.layers,
+                title: 'No areas yet',
+                body: 'Areas group projects and tasks by part of life.',
+                actionLabel: 'New area',
+                onAction: () => _createArea(context, ref),
+              ),
+            );
           }
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(areasProvider),
             child: ListView.separated(
+              padding: shellListPadding(context, fab: true),
               itemCount: areas.length,
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final area = areas[index];
                 return ListTile(
                   leading: const Icon(Symbols.layers),
-                  title: Text(area.name),
+                  title: Text(
+                    area.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle:
                       area.description != null && area.description!.isNotEmpty
-                      ? Text(area.description!)
+                      ? Text(
+                          area.description!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        )
                       : null,
                   trailing: const Icon(Symbols.chevron_right),
                   onTap: () {
@@ -81,7 +106,7 @@ class AreasPage extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
       }
     }
   }

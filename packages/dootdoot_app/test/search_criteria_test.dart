@@ -30,6 +30,16 @@ void main() {
       expect((filtered['projects'] as List), isEmpty);
       expect((filtered['notes'] as List).length, 1);
     });
+
+    test('matches numeric task priority labels', () {
+      final filtered = filterSearchResult({
+        'tasks': [
+          {'uid': 't1', 'name': 'Ship it', 'priority': 2},
+          {'uid': 't2', 'name': 'Ship later', 'priority': 0},
+        ],
+      }, const SearchCriteria(query: 'ship', priority: 'high'));
+      expect((filtered['tasks'] as List).single['name'], 'Ship it');
+    });
   });
 
   group('offlineSearchResult', () {

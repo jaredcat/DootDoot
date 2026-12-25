@@ -38,11 +38,10 @@ class ProUnlockSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom;
 
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(24, 8, 24, 16 + bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

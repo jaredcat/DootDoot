@@ -5,6 +5,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/providers.dart';
 import '../../core/widgets/add_account_chooser.dart';
+import '../../core/widgets/doot_empty_state.dart';
+import '../../core/widgets/shell_list_padding.dart';
 
 class AccountsPage extends ConsumerWidget {
   const AccountsPage({super.key});
@@ -17,13 +19,19 @@ class AccountsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Accounts')),
       floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'Add account',
         onPressed: () => showAddAccountChooser(context),
         icon: const Icon(Symbols.add),
         label: const Text('Add account'),
       ),
       body: accounts.isEmpty
-          ? const Center(child: Text('No accounts yet'))
+          ? const DootEmptyState(
+              icon: Symbols.switch_account,
+              title: 'No accounts yet',
+              body: 'Add a tududi Cloud or self-hosted account.',
+            )
           : ListView.separated(
+              padding: shellListPadding(context, fab: true),
               itemCount: accounts.length,
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
@@ -31,9 +39,7 @@ class AccountsPage extends ConsumerWidget {
                 final selected = account.id == activeId;
                 return ListTile(
                   leading: Icon(
-                    selected
-                        ? Symbols.check_circle
-                        : Symbols.account_circle,
+                    selected ? Symbols.check_circle : Symbols.account_circle,
                   ),
                   title: Text(account.label),
                   subtitle: Text('${account.email}\n${account.baseUrl}'),

@@ -8,7 +8,10 @@ import '../../core/feedback/completion_sound.dart';
 import '../../core/edit_history/edit_commands.dart';
 import '../../core/edit_history/edit_history.dart';
 import '../../core/edit_history/edit_overlay.dart';
+import '../../core/format/friendly_date.dart';
 import '../../core/offline/offline_write_coordinator.dart';
+import '../../core/widgets/doot_error_pane.dart';
+import '../../core/widgets/shell_list_padding.dart';
 import 'recurrence_picker.dart';
 import 'tag_picker.dart';
 import 'task_actions.dart';
@@ -583,10 +586,11 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
       }
       return 'None';
     }
+    final due = formatFriendlyDate(task.dueDate);
     if (task.dueTime != null && task.dueTime!.isNotEmpty) {
-      return '${task.dueDate} · ${task.dueTime}';
+      return '$due · ${task.dueTime}';
     }
-    return task.dueDate!;
+    return due;
   }
 
   @override
@@ -613,6 +617,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
           ),
           async.maybeWhen(
             data: (task) => IconButton(
+              tooltip: 'Save',
               onPressed: _saving ? null : () => _save(task),
               icon: _saving
                   ? const SizedBox(
@@ -629,7 +634,10 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
       body: async.when(
         skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(e.toString())),
+        error: (e, _) => DootErrorPane(
+          message: friendlyErrorMessage(e),
+          onRetry: () => ref.invalidate(taskDetailProvider(widget.uid)),
+        ),
         data: (rawTask) {
           final task = overlayTaskOr(widget.uid, rawTask, overlay) ?? rawTask;
           if (!_initialized) {
@@ -638,11 +646,18 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
             _initialized = true;
           }
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: shellListPadding(
+              context,
+              top: 16,
+            ).copyWith(left: 16, right: 16),
             children: [
               TextField(
                 controller: _nameController,
-                style: Theme.of(context).textTheme.headlineSmall,
+                minLines: 1,
+                maxLines: 4,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                style: Theme.of(context).textTheme.titleLarge,
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   hintText: 'Task name',
@@ -721,7 +736,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
                 subtitle: Text(
                   task.deferUntil == null || task.deferUntil!.isEmpty
                       ? 'None'
-                      : task.deferUntil!,
+                      : formatFriendlyDate(task.deferUntil),
                 ),
                 trailing: const Icon(Symbols.chevron_right),
                 onTap: _saving ? null : () => _pickDefer(task),

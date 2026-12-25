@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/providers.dart';
 import '../../core/widgets/shell_app_bar_actions.dart';
+import '../../core/widgets/shell_list_padding.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -22,6 +23,7 @@ class SettingsPage extends ConsumerWidget {
         actions: const [ShellAppBarActions()],
       ),
       body: ListView(
+        padding: shellListPadding(context),
         children: [
           if (account != null) ...[
             ListTile(
@@ -43,7 +45,9 @@ class SettingsPage extends ConsumerWidget {
             ListTile(
               leading: const Icon(Symbols.wb_sunny),
               title: const Text('Today'),
-              subtitle: const Text('Show or hide Overdue, Suggested, Completed'),
+              subtitle: const Text(
+                'Show or hide Overdue, Suggested, Completed',
+              ),
               onTap: () => context.push('/more/settings/today'),
             ),
           ],
@@ -61,9 +65,7 @@ class SettingsPage extends ConsumerWidget {
             leading: const Icon(Symbols.privacy_tip),
             title: const Text('Privacy policy'),
             onTap: () => launchUrl(
-              Uri.parse(
-                'https://jaredcat.github.io/DootDoot/privacy-policy/',
-              ),
+              Uri.parse('https://jaredcat.github.io/DootDoot/privacy-policy/'),
               mode: LaunchMode.externalApplication,
             ),
           ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tududi_api/tududi_api.dart';
 
 import '../../core/providers.dart';
+import '../../core/widgets/doot_error_pane.dart';
 import 'search_criteria.dart';
 import 'search_page.dart';
 import 'views_page.dart';
@@ -26,11 +27,16 @@ class ViewDetailPage extends ConsumerWidget {
     final async = ref.watch(viewDetailProvider(uid));
 
     return async.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => Scaffold(
+        appBar: AppBar(title: const Text('View')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text(e.toString())),
+        appBar: AppBar(title: const Text('View')),
+        body: DootErrorPane(
+          message: friendlyErrorMessage(e),
+          onRetry: () => ref.invalidate(viewDetailProvider(uid)),
+        ),
       ),
       data: (view) {
         return SearchPage(

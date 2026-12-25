@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:pro_api/pro_api.dart';
 import 'package:tududi_api/tududi_api.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/accounts/account_session.dart';
 import '../../core/providers.dart';
@@ -327,16 +326,15 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 ),
                 const SizedBox(height: 16),
                 SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(
                       value: 'cloud',
-                      label: Text('tududi Cloud'),
-                      icon: Icon(Symbols.cloud),
+                      label: Text('tududi Cloud', maxLines: 1),
                     ),
                     ButtonSegment(
                       value: 'self',
-                      label: Text('Self-hosted'),
-                      icon: Icon(Symbols.dns),
+                      label: Text('Self-hosted', maxLines: 1),
                     ),
                   ],
                   selected: {_kind},

@@ -507,6 +507,32 @@ class OfflineWriteCoordinator {
     }
   }
 
+  Future<OfflineMutationResult<bool>> uncompleteHabitToday(String uid) async {
+    final client = await _ref.read(tududiClientProvider.future);
+    if (client == null) {
+      throw TududiApiException(message: 'Not signed in');
+    }
+    try {
+      final ok = await client.uncompleteHabitToday(uid);
+      return OfflineMutationResult(value: ok);
+    } on TududiApiException catch (e) {
+      if (!_offlineActive || !e.isTransportFailure) rethrow;
+      final accountId = _accountId;
+      if (accountId == null) rethrow;
+      _ref.read(syncStatusProvider.notifier).markOffline();
+
+      await _cache.enqueueWrite(accountId, {
+        'entity': 'habit',
+        'op': 'uncomplete',
+        'clientId': _uuid.v4(),
+        'uid': uid,
+        'body': <String, dynamic>{},
+      });
+      _ref.read(syncStatusProvider.notifier).refreshPending();
+      return const OfflineMutationResult(value: true, queuedOffline: true);
+    }
+  }
+
   Future<OfflineDrainStatus> drain() async {
     if (!_offlineActive) return OfflineDrainStatus.idle;
     final accountId = _accountId;
@@ -788,11 +814,18 @@ class OfflineWriteCoordinator {
             throw TududiApiException(message: 'Unknown op', statusCode: 404);
         }
       case 'habit':
-        if (kind != 'complete' || uid == null) {
+        if (uid == null) {
           throw TududiApiException(message: 'Unknown op', statusCode: 404);
         }
-        await client.completeHabit(uid);
-        return null;
+        if (kind == 'complete') {
+          await client.completeHabit(uid);
+          return null;
+        }
+        if (kind == 'uncomplete') {
+          await client.uncompleteHabitToday(uid);
+          return null;
+        }
+        throw TududiApiException(message: 'Unknown op', statusCode: 404);
       case 'task':
       default:
         switch (kind) {

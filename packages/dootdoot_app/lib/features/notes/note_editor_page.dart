@@ -9,6 +9,7 @@ import '../../core/edit_history/edit_commands.dart';
 import '../../core/edit_history/edit_history.dart';
 import '../../core/offline/offline_write_coordinator.dart';
 import '../../core/providers.dart';
+import '../../core/widgets/doot_error_pane.dart';
 import '../tasks/tag_picker.dart';
 import '../tasks/task_providers.dart';
 import 'note_colors.dart';
@@ -30,6 +31,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   final _contentController = TextEditingController();
   final _contentFocus = FocusNode();
   bool _loading = true;
+  String? _loadError;
   bool _saving = false;
   late bool _editing = widget.uid == null;
   TududiNote? _current;
@@ -115,6 +117,11 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       setState(() => _loading = false);
       return;
     }
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    Object? lastError;
     try {
       final client = await ref.read(tududiClientProvider.future);
       if (client != null) {
@@ -123,7 +130,9 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           _applyNote(note);
           await _resolveProjectName();
           return;
-        } catch (_) {}
+        } catch (e) {
+          lastError = e;
+        }
       }
       final account = ref.read(activeAccountProvider);
       final isPro = ref.read(proControllerProvider);
@@ -136,10 +145,16 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
             if (note.uid == widget.uid) {
               _applyNote(note);
               await _resolveProjectName();
+              lastError = null;
               break;
             }
           }
         }
+      }
+      if (_current == null && mounted) {
+        _loadError = lastError == null
+            ? 'Could not load this note.'
+            : friendlyErrorMessage(lastError);
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -664,6 +679,8 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _loadError != null
+          ? DootErrorPane(message: _loadError!, onRetry: _load)
           : _editing
           ? _buildEditor(context, fg)
           : _buildViewer(context, fg),

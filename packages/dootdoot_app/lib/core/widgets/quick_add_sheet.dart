@@ -7,19 +7,39 @@ import '../edit_history/edit_commands.dart';
 import '../edit_history/edit_history.dart';
 import '../offline/offline_write_coordinator.dart';
 import '../../features/tasks/tag_picker.dart';
+import '../../features/tasks/task_actions.dart';
 import '../../features/tasks/task_providers.dart';
+import '../format/friendly_date.dart';
 
-Future<void> showQuickAddSheet(BuildContext context) {
+Future<void> showQuickAddSheet(
+  BuildContext context, {
+  int? projectId,
+  String? projectUid,
+  String? projectName,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (context) => const QuickAddSheet(),
+    builder: (context) => QuickAddSheet(
+      projectId: projectId,
+      projectUid: projectUid,
+      projectName: projectName,
+    ),
   );
 }
 
 class QuickAddSheet extends ConsumerStatefulWidget {
-  const QuickAddSheet({super.key});
+  const QuickAddSheet({
+    super.key,
+    this.projectId,
+    this.projectUid,
+    this.projectName,
+  });
+
+  final int? projectId;
+  final String? projectUid;
+  final String? projectName;
 
   @override
   ConsumerState<QuickAddSheet> createState() => _QuickAddSheetState();
@@ -35,16 +55,17 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   List<String> _tagNames = const [];
 
   @override
+  void initState() {
+    super.initState();
+    _projectId = widget.projectId;
+    _projectUid = widget.projectUid;
+    _projectName = widget.projectName;
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  String _todayIso() {
-    final now = DateTime.now();
-    return '${now.year.toString().padLeft(4, '0')}-'
-        '${now.month.toString().padLeft(2, '0')}-'
-        '${now.day.toString().padLeft(2, '0')}';
   }
 
   Future<void> _pickDue() async {
@@ -79,7 +100,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       return;
     }
     if (choice == 'today') {
-      setState(() => _dueDate = _todayIso());
+      setState(() => _dueDate = todayYmd());
       return;
     }
     final now = DateTime.now();
@@ -90,12 +111,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       lastDate: DateTime(now.year + 5),
     );
     if (picked == null || !mounted) return;
-    setState(() {
-      _dueDate =
-          '${picked.year.toString().padLeft(4, '0')}-'
-          '${picked.month.toString().padLeft(2, '0')}-'
-          '${picked.day.toString().padLeft(2, '0')}';
-    });
+    setState(() => _dueDate = formatDateYmd(picked));
   }
 
   Future<void> _pickProject() async {
@@ -215,6 +231,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
             TextField(
               controller: _controller,
               autofocus: true,
+              minLines: 1,
+              maxLines: 3,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
               decoration: const InputDecoration(hintText: 'What needs doing?'),
@@ -223,7 +241,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Symbols.event),
               title: const Text('Due'),
-              subtitle: Text(_dueDate ?? 'None'),
+              subtitle: Text(
+                _dueDate == null ? 'None' : formatFriendlyDate(_dueDate),
+              ),
               onTap: _busy ? null : _pickDue,
             ),
             ListTile(

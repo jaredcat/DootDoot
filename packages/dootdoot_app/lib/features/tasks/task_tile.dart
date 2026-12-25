@@ -4,7 +4,9 @@ import 'package:tududi_api/tududi_api.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/feedback/completion_sound.dart';
+import '../../core/format/friendly_date.dart';
 import '../../core/widgets/swipe_action_tile.dart';
+import 'task_actions.dart';
 import 'task_status_display.dart';
 
 class TaskTile extends StatelessWidget {
@@ -33,6 +35,7 @@ class TaskTile extends StatelessWidget {
       'low' || '0' => DootColors.moss,
       _ => Theme.of(context).colorScheme.outline,
     };
+    final priorityName = priorityLabel(task.priority);
     final statusIcons = taskStatusIcons(task);
     final outline = Theme.of(context).colorScheme.outline;
 
@@ -52,6 +55,8 @@ class TaskTile extends StatelessWidget {
       ),
       title: Text(
         task.displayName,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           decoration: task.isDone ? TextDecoration.lineThrough : null,
         ),
@@ -64,18 +69,21 @@ class TaskTile extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: icon == Symbols.warning_amber
-                  ? DootColors.coral
-                  : outline,
+              color: icon == Symbols.warning_amber ? DootColors.coral : outline,
             ),
             const SizedBox(width: 6),
           ],
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: priorityColor,
-              shape: BoxShape.circle,
+          Semantics(
+            label: priorityName == 'None'
+                ? 'No priority'
+                : '$priorityName priority',
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: priorityColor,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
         ],
@@ -124,7 +132,7 @@ class TaskTile extends StatelessWidget {
     // Icons cover overdue + repeating; spell out only project, due, workflow.
     final parts = <String>[
       if (project != null && project.isNotEmpty) project,
-      if (due != null && due.isNotEmpty) due,
+      if (due != null && due.isNotEmpty) formatFriendlyDate(due),
       ?workflowStatusLabel(task),
     ];
     if (parts.isEmpty) return null;

@@ -17,8 +17,8 @@ const kCustomNavSlotCount = NavPin.maxPins;
 /// Live bottom-nav pins. [setPins] updates the bar immediately, then persists.
 final bottomNavPinsProvider =
     NotifierProvider<BottomNavPinsNotifier, List<NavPin>>(
-  BottomNavPinsNotifier.new,
-);
+      BottomNavPinsNotifier.new,
+    );
 
 class BottomNavPinsNotifier extends Notifier<List<NavPin>> {
   @override
@@ -72,17 +72,19 @@ class HomeShell extends ConsumerWidget {
 
     // Custom mode: branches 0..4 are pin slots, branch 5 is More.
     final moreBranchIndex = useCustom ? kCustomNavSlotCount : 3;
-    final isMore = shellIndex >= moreBranchIndex ||
+    final isMore =
+        shellIndex >= moreBranchIndex ||
         (useCustom && shellIndex >= pins.length);
-    final currentPin =
-        (!isMore && shellIndex < pins.length) ? pins[shellIndex] : null;
+    final currentPin = (!isMore && shellIndex < pins.length)
+        ? pins[shellIndex]
+        : null;
     final showFab = currentPin?.isTaskList ?? false;
     // More root uses the shell AppBar ("More"). Pushed children (Settings,
     // Projects, …) own their own AppBar — otherwise we nest two bars and
     // duplicate shell actions (undo/redo, sync, account).
-    final onMoreRoot =
-        locationPath == '/more' || locationPath == '/more/';
-    final shellOwnsAppBar = (isMore && onMoreRoot) ||
+    final onMoreRoot = locationPath == '/more' || locationPath == '/more/';
+    final shellOwnsAppBar =
+        (isMore && onMoreRoot) ||
         (!isMore && (currentPin == null || currentPin.isTaskList));
 
     final selectedIndex = useCustom
@@ -97,14 +99,13 @@ class HomeShell extends ConsumerWidget {
                     ? 'More'
                     : (currentPin?.label ?? _legacyTitleFor(shellIndex)),
               ),
-              actions: const [
-                ShellAppBarActions(showSearch: true),
-              ],
+              actions: const [ShellAppBarActions(showSearch: true)],
             )
           : null,
       body: navigationShell,
       floatingActionButton: showFab
           ? FloatingActionButton(
+              tooltip: 'Add task',
               onPressed: () => showQuickAddSheet(context),
               child: const Icon(Symbols.add),
             )

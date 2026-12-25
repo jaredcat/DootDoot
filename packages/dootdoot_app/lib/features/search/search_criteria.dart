@@ -91,8 +91,7 @@ bool _taskMapMatches(Map map, SearchCriteria c) {
   }
   if (c.priority != null &&
       c.priority!.isNotEmpty &&
-      (map['priority']?.toString().toLowerCase() !=
-          c.priority!.toLowerCase())) {
+      _priorityLabel(map['priority']) != c.priority!.toLowerCase()) {
     return false;
   }
   if (c.tag != null && c.tag!.isNotEmpty) {
@@ -113,6 +112,16 @@ bool _taskMapMatches(Map map, SearchCriteria c) {
     if (!_dueMatches(map['due_date']?.toString(), c.due!)) return false;
   }
   return true;
+}
+
+String? _priorityLabel(Object? value) {
+  if (value == null) return null;
+  return switch (value.toString().trim().toLowerCase()) {
+    '0' || 'low' => 'low',
+    '1' || 'medium' => 'medium',
+    '2' || 'high' => 'high',
+    final other => other.isEmpty ? null : other,
+  };
 }
 
 bool _dueMatches(String? dueDate, String dueFilter) {
@@ -171,6 +180,7 @@ Map<String, dynamic> filterSearchResult(
     final q = criteria.query.trim();
     if (!_textMatches(n['title']?.toString(), q) &&
         !_textMatches(n['content']?.toString(), q) &&
+        !_textMatches(n['description']?.toString(), q) &&
         !_textMatches(n['name']?.toString(), q)) {
       return false;
     }

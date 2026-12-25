@@ -179,6 +179,25 @@ void main() {
     });
   });
 
+  group('upcomingDayLabel', () {
+    test('includes the year when the day is not in the current year', () {
+      expect(upcomingDayLabel(DateTime(2026, 11, 8), now: now), 'Today');
+      expect(upcomingDayLabel(DateTime(2026, 11, 9), now: now), 'Tomorrow');
+      expect(
+        upcomingDayLabel(DateTime(2026, 12, 8), now: now),
+        'Tuesday, Dec 8',
+      );
+      expect(
+        upcomingDayLabel(DateTime(2022, 4, 1), now: now),
+        'Friday, Apr 1, 2022',
+      );
+      expect(
+        upcomingDayLabel(DateTime(2027, 1, 1), now: now),
+        'Friday, Jan 1, 2027',
+      );
+    });
+  });
+
   group('organizeUpcomingSections', () {
     test('groups by day and filters active', () {
       final sections = organizeUpcomingSections(

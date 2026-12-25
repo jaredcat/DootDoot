@@ -351,7 +351,10 @@ String upcomingDayLabel(DateTime day, {DateTime? now}) {
   final tomorrow = today.add(const Duration(days: 1));
   if (day == today) return 'Today';
   if (day == tomorrow) return 'Tomorrow';
-  return DateFormat('EEEE, MMM d').format(day);
+  if (day.year == today.year) {
+    return DateFormat('EEEE, MMM d').format(day);
+  }
+  return DateFormat('EEEE, MMM d, y').format(day);
 }
 
 /// Organize Upcoming tasks.

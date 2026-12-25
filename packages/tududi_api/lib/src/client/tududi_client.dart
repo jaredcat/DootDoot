@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../errors.dart';
 import '../models/models.dart';
+import '../search_result.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 
@@ -259,7 +260,9 @@ class TududiClient {
     String? defer,
     List<String>? tags,
   }) async {
-    final params = <String, dynamic>{'q': query};
+    // tududi search defaults to 20 hits per type. Stay on that page size so
+    // typeahead requests stay cheap under the authenticated rate limit.
+    final params = <String, dynamic>{'q': query, 'limit': 20};
     if (priority != null && priority.isNotEmpty) params['priority'] = priority;
     // Tududi treats overdue / no due date as extras, not due-date ranges.
     if (due == 'overdue' || due == 'no_due_date') {
@@ -270,7 +273,7 @@ class TududiClient {
     if (defer != null && defer.isNotEmpty) params['defer'] = defer;
     if (tags != null && tags.isNotEmpty) params['tags'] = tags.join(',');
     final data = await _get('/api/search', query: params);
-    return _asMap(data);
+    return normalizeSearchResponse(data);
   }
 
   // --- Views ---

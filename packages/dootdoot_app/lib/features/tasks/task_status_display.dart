@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:tududi_api/tududi_api.dart';
 
+import '../../core/format/friendly_date.dart';
 import 'task_list_organize.dart';
 
 const _weekdayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -103,12 +103,11 @@ String? workflowStatusLabel(TududiTask task) {
   }
 }
 
-/// Friendly due date for toasts, e.g. `Tue, Nov 11`.
+/// Friendly due date for toasts, e.g. `Tue, Nov 11` or `Tue, Nov 11, 2027`.
 String? formatFriendlyDue(String? dueDate) {
   if (dueDate == null || dueDate.isEmpty) return null;
-  final parsed = DateTime.tryParse(dueDate);
-  if (parsed == null) return dueDate;
-  return DateFormat('EEE, MMM d').format(parsed);
+  final formatted = formatFriendlyDate(dueDate);
+  return formatted.isEmpty ? null : formatted;
 }
 
 /// Snackbar copy after a complete/uncomplete mutation.

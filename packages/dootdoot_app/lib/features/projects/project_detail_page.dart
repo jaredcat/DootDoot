@@ -9,6 +9,10 @@ import '../../core/edit_history/edit_history.dart';
 import '../../core/edit_history/edit_overlay.dart';
 import '../../core/offline/offline_write_coordinator.dart';
 import '../../core/providers.dart';
+import '../../core/widgets/doot_empty_state.dart';
+import '../../core/widgets/doot_error_pane.dart';
+import '../../core/widgets/quick_add_sheet.dart';
+import '../../core/widgets/shell_list_padding.dart';
 import '../tasks/task_actions.dart';
 import '../tasks/task_providers.dart';
 import '../tasks/task_tile.dart';
@@ -40,11 +44,16 @@ class ProjectDetailPage extends ConsumerWidget {
 
     return async.when(
       skipLoadingOnReload: true,
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => Scaffold(
+        appBar: AppBar(title: const Text('Project')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text(e.toString())),
+        appBar: AppBar(title: const Text('Project')),
+        body: DootErrorPane(
+          message: friendlyErrorMessage(e),
+          onRetry: () => ref.invalidate(projectDetailProvider(uid)),
+        ),
       ),
       data: (data) {
         final project = data.$1;
@@ -52,21 +61,42 @@ class ProjectDetailPage extends ConsumerWidget {
         final stateLabel = ProjectState.label(project.state);
         return Scaffold(
           appBar: AppBar(
-            title: Text(project.name),
+            title: Text(
+              project.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             actions: [
               IconButton(
+                tooltip: 'Edit project',
                 icon: const Icon(Symbols.edit),
                 onPressed: () => _edit(context, ref, project),
               ),
-              IconButton(
-                icon: const Icon(Symbols.delete),
-                onPressed: () => _delete(context, ref, project),
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (value) {
+                  if (value == 'delete') _delete(context, ref, project);
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
               ),
             ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            tooltip: 'Add task',
+            onPressed: () => showQuickAddSheet(
+              context,
+              projectId: project.id,
+              projectUid: project.uid,
+              projectName: project.name,
+            ),
+            child: const Icon(Symbols.add),
           ),
           body: RefreshIndicator(
             onRefresh: () async => ref.invalidate(projectDetailProvider(uid)),
             child: ListView(
+              padding: shellListPadding(context, fab: true, top: 0),
               children: [
                 if (stateLabel.isNotEmpty)
                   ListTile(
@@ -81,9 +111,17 @@ class ProjectDetailPage extends ConsumerWidget {
                   ),
                 const Divider(),
                 if (tasks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: Text('No tasks in this project')),
+                  DootEmptyState(
+                    icon: Symbols.check_circle,
+                    title: 'No tasks in this project',
+                    body: 'Add a task to start this project.',
+                    actionLabel: 'Add task',
+                    onAction: () => showQuickAddSheet(
+                      context,
+                      projectId: project.id,
+                      projectUid: project.uid,
+                      projectName: project.name,
+                    ),
                   ),
                 ...tasks.map(
                   (task) => TaskTile(

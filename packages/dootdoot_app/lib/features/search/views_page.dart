@@ -5,7 +5,10 @@ import 'package:tududi_api/tududi_api.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/providers.dart';
+import '../../core/widgets/doot_empty_state.dart';
+import '../../core/widgets/doot_error_pane.dart';
 import '../../core/widgets/shell_app_bar_actions.dart';
+import '../../core/widgets/shell_list_padding.dart';
 import '../tasks/task_actions.dart';
 
 final viewsProvider = FutureProvider<List<TududiView>>((ref) async {
@@ -14,11 +17,24 @@ final viewsProvider = FutureProvider<List<TududiView>>((ref) async {
   return client.listViews();
 });
 
-class ViewsPage extends ConsumerWidget {
+class ViewsPage extends ConsumerStatefulWidget {
   const ViewsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ViewsPage> createState() => _ViewsPageState();
+}
+
+class _ViewsPageState extends ConsumerState<ViewsPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(viewsProvider);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(viewsProvider);
 
     return Scaffold(
@@ -28,17 +44,20 @@ class ViewsPage extends ConsumerWidget {
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(e.toString())),
+        error: (e, _) => DootErrorPane(
+          message: friendlyErrorMessage(e),
+          onRetry: () => ref.invalidate(viewsProvider),
+        ),
         data: (views) {
           if (views.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'No saved views yet.\nSearch → Save as View to create one.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+            return DootEmptyRefresh(
+              onRefresh: () async => ref.invalidate(viewsProvider),
+              child: DootEmptyState(
+                icon: Symbols.bookmark,
+                title: 'No saved views yet',
+                body: 'Search, then Save as View to keep a filter.',
+                actionLabel: 'Search',
+                onAction: () => context.push('/more/search'),
               ),
             );
           }
@@ -50,6 +69,7 @@ class ViewsPage extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(viewsProvider),
             child: ListView.separated(
+              padding: shellListPadding(context),
               itemCount: sorted.length,
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
@@ -58,7 +78,11 @@ class ViewsPage extends ConsumerWidget {
                   leading: Icon(
                     view.isPinned ? Symbols.star : Symbols.bookmark,
                   ),
-                  title: Text(view.name),
+                  title: Text(
+                    view.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle: Text(
                     [
                       if (view.searchQuery != null &&
@@ -70,6 +94,7 @@ class ViewsPage extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: IconButton(
+                    tooltip: 'Delete view',
                     icon: const Icon(Symbols.delete),
                     onPressed: () => _delete(context, ref, view),
                   ),
@@ -111,7 +136,7 @@ class ViewsPage extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e))));
       }
     }
   }

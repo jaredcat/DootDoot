@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pro_api/pro_api.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/widgets/shell_list_padding.dart';
 import 'home_shell.dart';
 
 class MorePage extends ConsumerWidget {
@@ -27,7 +28,7 @@ class MorePage extends ConsumerWidget {
     bool hideKind(NavPinKind kind) => hiddenKinds.contains(kind);
 
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: shellListPadding(context),
       children: [
         if (!hideKind(NavPinKind.projects) && !hideRoute('/more/projects'))
           _tile(

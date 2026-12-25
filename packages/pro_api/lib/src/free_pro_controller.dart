@@ -50,7 +50,7 @@ class FreeProController extends ProController {
         leading: const Icon(Symbols.workspace_premium),
         title: const Text('DootDoot Pro'),
         subtitle: const Text(
-          'Calendar, goals, habits, boards, offline sync, widgets, '
+          'Calendar, goals, habits, boards, offline sync, '
           'custom bottom navigation, and unlimited accounts are available '
           'with DootDoot Pro on the App Store and Google Play.',
         ),

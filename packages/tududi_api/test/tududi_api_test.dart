@@ -278,6 +278,53 @@ void main() {
       expect(adapter.lastQuery?['due'], 'today');
       expect(adapter.lastQuery?.containsKey('extras'), isFalse);
     });
+
+    test('groups current tududi search results by type', () async {
+      adapter.responses['GET /api/search'] = {
+        'results': [
+          {
+            'type': 'Task',
+            'uid': 't1',
+            'name': 'Order iCode shirts',
+            'priority': 2,
+          },
+          {'type': 'Project', 'uid': 'p1', 'name': 'iCode Operations'},
+          {
+            'type': 'Note',
+            'uid': 'n1',
+            'name': 'Order notes',
+            'description': 'shirts',
+          },
+          {'type': 'Tag', 'uid': 'g1', 'name': 'errands'},
+        ],
+      };
+      final result = await client.search('Order');
+      expect(adapter.lastQuery?['limit'], 20);
+      expect((result['tasks'] as List).single['name'], 'Order iCode shirts');
+      expect((result['tasks'] as List).single['priority'], 'high');
+      expect((result['projects'] as List).single['name'], 'iCode Operations');
+      expect((result['notes'] as List).single['title'], 'Order notes');
+      expect((result['notes'] as List).single['content'], 'shirts');
+    });
+  });
+
+  group('normalizeSearchResponse', () {
+    test('keeps older grouped payloads', () {
+      final result = normalizeSearchResponse({
+        'tasks': [
+          {'uid': 't1', 'name': 'Buy milk'},
+        ],
+        'projects': [
+          {'uid': 'p1', 'name': 'Home'},
+        ],
+        'notes': [
+          {'uid': 'n1', 'title': 'Milk ideas'},
+        ],
+      });
+      expect((result['tasks'] as List).single['name'], 'Buy milk');
+      expect((result['projects'] as List).single['name'], 'Home');
+      expect((result['notes'] as List).single['title'], 'Milk ideas');
+    });
   });
 }
 

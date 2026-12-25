@@ -8,6 +8,10 @@ import '../../core/edit_history/edit_commands.dart';
 import '../../core/edit_history/edit_history.dart';
 import '../../core/edit_history/edit_overlay.dart';
 import '../../core/offline/offline_write_coordinator.dart';
+import '../../core/widgets/doot_empty_state.dart';
+import '../../core/widgets/doot_error_pane.dart';
+import '../../core/widgets/quick_add_sheet.dart';
+import '../../core/widgets/shell_list_padding.dart';
 import 'task_actions.dart';
 import 'task_list_organize.dart';
 import 'task_providers.dart';
@@ -43,8 +47,8 @@ class TaskListView extends ConsumerWidget {
     return async.when(
       skipLoadingOnReload: true,
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => _ErrorPane(
-        message: e.toString(),
+      error: (e, _) => DootErrorPane(
+        message: friendlyErrorMessage(e),
         onRetry: () => ref.invalidate(tasksProvider(filter)),
       ),
       data: (rawTasks) {
@@ -75,6 +79,7 @@ class TaskListView extends ConsumerWidget {
           _ => _FlatTaskList(
             tasks: tasks,
             emptyLabel: _emptyLabel(filter),
+            emptyBody: _emptyBody(filter),
             onRefresh: () async {
               ref.invalidate(tasksProvider(filter));
             },
@@ -96,6 +101,16 @@ class TaskListView extends ConsumerWidget {
       TaskListFilter.inbox => 'Inbox is clear',
       TaskListFilter.someday => 'No someday tasks',
       TaskListFilter.all => 'No tasks yet',
+    };
+  }
+
+  String _emptyBody(TaskListFilter filter) {
+    return switch (filter) {
+      TaskListFilter.today => 'Add a task, or pin one to today.',
+      TaskListFilter.upcoming => 'Tasks with a due date show up here.',
+      TaskListFilter.inbox => 'New tasks without a project land in Inbox.',
+      TaskListFilter.someday => 'Tasks without a due date can wait here.',
+      TaskListFilter.all => 'Add a task to get started.',
     };
   }
 
@@ -175,6 +190,7 @@ class _FlatTaskList extends StatelessWidget {
   const _FlatTaskList({
     required this.tasks,
     required this.emptyLabel,
+    required this.emptyBody,
     required this.onRefresh,
     required this.onToggle,
     required this.onDelete,
@@ -184,6 +200,7 @@ class _FlatTaskList extends StatelessWidget {
 
   final List<TududiTask> tasks;
   final String emptyLabel;
+  final String emptyBody;
   final Future<void> Function() onRefresh;
   final Future<void> Function(TududiTask task) onToggle;
   final Future<void> Function(TududiTask task) onDelete;
@@ -193,13 +210,17 @@ class _FlatTaskList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty) {
-      return _EmptyRefreshList(label: emptyLabel, onRefresh: onRefresh);
+      return _EmptyRefreshList(
+        label: emptyLabel,
+        body: emptyBody,
+        onRefresh: onRefresh,
+      );
     }
 
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: shellListPadding(context, fab: true),
         itemCount: tasks.length,
         separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, index) {
@@ -249,6 +270,7 @@ class _TodayTaskList extends ConsumerWidget {
           Expanded(
             child: _EmptyRefreshList(
               label: 'Nothing for today',
+              body: 'Add a task, or pin one to today.',
               onRefresh: onRefresh,
             ),
           ),
@@ -263,7 +285,7 @@ class _TodayTaskList extends ConsumerWidget {
           child: RefreshIndicator(
             onRefresh: onRefresh,
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: shellListPadding(context, fab: true, top: 0),
               children: [
                 for (final section in sections) ...[
                   _SectionHeader(
@@ -298,10 +320,10 @@ class _TodayToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerRight,
-      child: IconButton(
-        tooltip: 'Today settings',
+      child: TextButton.icon(
         onPressed: () => context.push('/more/settings/today'),
-        icon: const Icon(Symbols.tune),
+        icon: const Icon(Symbols.tune, size: 18),
+        label: const Text('Sections'),
       ),
     );
   }
@@ -337,26 +359,29 @@ class _UpcomingTaskList extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+          padding: const EdgeInsets.fromLTRB(16, 8, 4, 4),
           child: Row(
             children: [
               Expanded(
-                child: SegmentedButton<UpcomingStatusFilter>(
-                  // The check icon makes "Completed" wrap onto a second line.
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final value in UpcomingStatusFilter.values)
-                      ButtonSegment(
-                        value: value,
-                        label: Text(value.label, maxLines: 1),
-                      ),
-                  ],
-                  selected: {statusFilter},
-                  onSelectionChanged: (next) {
-                    ref
-                        .read(upcomingStatusFilterProvider.notifier)
-                        .setFilter(next.first);
-                  },
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final value in UpcomingStatusFilter.values) ...[
+                        ChoiceChip(
+                          label: Text(value.label),
+                          selected: statusFilter == value,
+                          showCheckmark: false,
+                          onSelected: (_) {
+                            ref
+                                .read(upcomingStatusFilterProvider.notifier)
+                                .setFilter(value);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               PopupMenuButton<_UpcomingSortAction>(
@@ -415,12 +440,18 @@ class _UpcomingTaskList extends ConsumerWidget {
                       'No completed tasks this week',
                     UpcomingStatusFilter.all => 'No upcoming tasks',
                   },
+                  body: switch (statusFilter) {
+                    UpcomingStatusFilter.completed =>
+                      'Completed tasks from this week appear here.',
+                    _ => 'Tasks with a due date show up here.',
+                  },
+                  showAdd: statusFilter != UpcomingStatusFilter.completed,
                   onRefresh: onRefresh,
                 )
               : RefreshIndicator(
                   onRefresh: onRefresh,
                   child: ListView(
-                    padding: const EdgeInsets.only(bottom: 24),
+                    padding: shellListPadding(context, fab: true, top: 0),
                     children: [
                       for (final section in sections) ...[
                         _SectionHeader(
@@ -486,54 +517,28 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _EmptyRefreshList extends StatelessWidget {
-  const _EmptyRefreshList({required this.label, required this.onRefresh});
+  const _EmptyRefreshList({
+    required this.label,
+    required this.onRefresh,
+    this.body,
+    this.showAdd = true,
+  });
 
   final String label;
+  final String? body;
+  final bool showAdd;
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return DootEmptyRefresh(
       onRefresh: onRefresh,
-      child: ListView(
-        children: [
-          SizedBox(height: MediaQuery.sizeOf(context).height * 0.25),
-          Icon(
-            Symbols.check_circle,
-            size: 48,
-            color: Theme.of(context).colorScheme.outline,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorPane extends StatelessWidget {
-  const _ErrorPane({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
+      child: DootEmptyState(
+        icon: Symbols.check_circle,
+        title: label,
+        body: body,
+        actionLabel: showAdd ? 'Add task' : null,
+        onAction: showAdd ? () => showQuickAddSheet(context) : null,
       ),
     );
   }

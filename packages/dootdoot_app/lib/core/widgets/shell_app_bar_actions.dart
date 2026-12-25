@@ -32,12 +32,10 @@ class ShellAppBarActions extends ConsumerWidget {
           tooltip: 'Undo',
           onPressed: history.canUndo
               ? () {
-                  final label =
-                      ref.read(editHistoryProvider.notifier).undo();
+                  final label = ref.read(editHistoryProvider.notifier).undo();
                   if (label != null && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Undid $label')),
-                    );
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('Undid $label')));
                   }
                 }
               : null,
@@ -47,12 +45,10 @@ class ShellAppBarActions extends ConsumerWidget {
           tooltip: 'Redo',
           onPressed: history.canRedo
               ? () {
-                  final label =
-                      ref.read(editHistoryProvider.notifier).redo();
+                  final label = ref.read(editHistoryProvider.notifier).redo();
                   if (label != null && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Redid $label')),
-                    );
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('Redid $label')));
                   }
                 }
               : null,
@@ -68,7 +64,7 @@ class ShellAppBarActions extends ConsumerWidget {
                 account.label.isNotEmpty
                     ? account.label.substring(0, 1).toUpperCase()
                     : '?',
-                style: const TextStyle(fontSize: 10),
+                style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
           ),
