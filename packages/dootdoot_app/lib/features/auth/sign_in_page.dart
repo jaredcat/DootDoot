@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:tududi_api/tududi_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/accounts/account_session.dart';
 import '../../core/providers.dart';
 
 class SignInPage extends ConsumerStatefulWidget {
@@ -25,16 +28,21 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _tokenController = TextEditingController();
+  final _mfaController = TextEditingController();
   final _urlFocus = FocusNode();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _tokenFocus = FocusNode();
+  final _mfaFocus = FocusNode();
 
   bool _useApiToken = false;
+  bool _useRecoveryCode = false;
   bool _busy = false;
   bool _loginSucceeded = false;
   String? _error;
   List<Map<String, dynamic>> _oidcProviders = const [];
+  PendingMfaSignIn? _pendingMfa;
+  Timer? _oidcDebounce;
   late String _kind;
 
   bool get _isCloud => _kind == 'cloud';
@@ -46,9 +54,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     _urlController = TextEditingController(
       text: _isCloud ? TududiUrls.cloud : 'https://',
     );
-    if (_isCloud) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadOidc());
-    }
+    _urlController.addListener(_scheduleOidcLoad);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadOidc());
   }
 
   void _setKind(String kind) {
@@ -57,22 +64,36 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       _kind = kind;
       _error = null;
       _oidcProviders = const [];
+      _pendingMfa = null;
+      _mfaController.clear();
+      _useRecoveryCode = false;
       if (_isCloud) {
         _urlController.text = TududiUrls.cloud;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _loadOidc());
       } else if (_urlController.text.trim() == TududiUrls.cloud ||
           _urlController.text.trim().isEmpty) {
         _urlController.text = 'https://';
       }
     });
+    _scheduleOidcLoad();
+  }
+
+  void _scheduleOidcLoad() {
+    _oidcDebounce?.cancel();
+    _oidcDebounce = Timer(const Duration(milliseconds: 400), _loadOidc);
   }
 
   Future<void> _loadOidc() async {
     try {
-      final factory = const TududiClientFactory();
-      final client = factory.create(
-        TududiClientConfig(baseUrl: TududiUrls.cloud),
+      final base = _urlController.text.trim();
+      if (!_isCloud && (base.isEmpty || base == 'https://')) {
+        if (mounted) setState(() => _oidcProviders = const []);
+        return;
+      }
+      final normalized = TududiUrls.normalizeBaseUrl(
+        _isCloud ? TududiUrls.cloud : base,
       );
+      final factory = const TududiClientFactory();
+      final client = factory.create(TududiClientConfig(baseUrl: normalized));
       final providers = await client.listOidcProviders();
       if (mounted) setState(() => _oidcProviders = providers);
     } catch (_) {
@@ -82,14 +103,18 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
   @override
   void dispose() {
+    _oidcDebounce?.cancel();
+    _urlController.removeListener(_scheduleOidcLoad);
     _urlController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _tokenController.dispose();
+    _mfaController.dispose();
     _urlFocus.dispose();
     _emailFocus.dispose();
     _passwordFocus.dispose();
     _tokenFocus.dispose();
+    _mfaFocus.dispose();
     super.dispose();
   }
 
@@ -109,37 +134,80 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     });
     try {
       final session = ref.read(accountSessionProvider);
-      if (_useApiToken) {
+      if (_pendingMfa != null) {
+        final pending = _pendingMfa!;
+        final value = _mfaController.text.trim();
+        await session.completeMfaSignIn(
+          pending,
+          code: _useRecoveryCode ? null : value,
+          recoveryCode: _useRecoveryCode ? value : null,
+        );
+      } else if (_useApiToken) {
         await session.signInWithApiToken(
           baseUrl: _urlController.text.trim(),
           token: _tokenController.text.trim(),
         );
       } else {
-        await session.signInWithPassword(
+        final result = await session.signInWithPassword(
           baseUrl: _urlController.text.trim(),
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
+        if (result.needsMfa) {
+          if (!mounted) return;
+          setState(() {
+            _pendingMfa = result.pendingMfa;
+            _useRecoveryCode = false;
+            _mfaController.clear();
+            _error = null;
+          });
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _mfaFocus.requestFocus();
+          });
+          return;
+        }
       }
-      ref.read(accountsProvider.notifier).refresh();
-      final id = ref.read(accountStoreProvider).activeAccountId;
-      if (id != null) {
-        await ref.read(activeAccountIdProvider.notifier).switchTo(id);
-      }
-      if (!mounted) return;
-      // Rebuild so the autofill group commits on dispose. Navigating in the
-      // same turn would dispose it while it is still set to cancel.
-      setState(() => _loginSucceeded = true);
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      context.go('/today');
+      await _finishSuccessfulSignIn();
     } on TududiApiException catch (e) {
-      setState(() => _error = e.message);
+      if (e.isMfaExpired) {
+        setState(() {
+          _pendingMfa = null;
+          _mfaController.clear();
+          _useRecoveryCode = false;
+          _error = e.message;
+        });
+      } else {
+        setState(() => _error = e.message);
+      }
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _finishSuccessfulSignIn() async {
+    ref.read(accountsProvider.notifier).refresh();
+    final id = ref.read(accountStoreProvider).activeAccountId;
+    if (id != null) {
+      await ref.read(activeAccountIdProvider.notifier).switchTo(id);
+    }
+    if (!mounted) return;
+    // Rebuild so the autofill group commits on dispose. Navigating in the
+    // same turn would dispose it while it is still set to cancel.
+    setState(() => _loginSucceeded = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    context.go('/today');
+  }
+
+  void _cancelMfa() {
+    setState(() {
+      _pendingMfa = null;
+      _mfaController.clear();
+      _useRecoveryCode = false;
+      _error = null;
+    });
   }
 
   Future<void> _openOidc(String slug) async {
@@ -277,7 +345,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                       : (selected) => _setKind(selected.first),
                 ),
                 const SizedBox(height: 16),
-                if (!_isCloud) ...[
+                if (!_isCloud && _pendingMfa == null) ...[
                   TextFormField(
                     controller: _urlController,
                     focusNode: _urlFocus,
@@ -311,14 +379,72 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Sign in with API token'),
-                  subtitle: const Text('Use for SSO-only servers'),
-                  value: _useApiToken,
-                  onChanged: (v) => setState(() => _useApiToken = v),
-                ),
-                if (_useApiToken)
+                if (_pendingMfa == null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Sign in with API token'),
+                    subtitle: const Text('Use for SSO-only servers'),
+                    value: _useApiToken,
+                    onChanged: (v) => setState(() => _useApiToken = v),
+                  ),
+                if (_pendingMfa != null) ...[
+                  Text(
+                    'Two-factor authentication',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _useRecoveryCode
+                        ? 'Enter one of your recovery codes to finish signing in.'
+                        : 'Enter the 6-digit code from your authenticator app.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _mfaController,
+                    focusNode: _mfaFocus,
+                    decoration: InputDecoration(
+                      labelText: _useRecoveryCode
+                          ? 'Recovery code'
+                          : 'Authentication code',
+                    ),
+                    keyboardType: _useRecoveryCode
+                        ? TextInputType.text
+                        : TextInputType.number,
+                    autofillHints: _useRecoveryCode
+                        ? null
+                        : const [AutofillHints.oneTimeCode],
+                    textInputAction: TextInputAction.done,
+                    autocorrect: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration:
+                        const SpellCheckConfiguration.disabled(),
+                    onFieldSubmitted: (_) => _submit(),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _useRecoveryCode = !_useRecoveryCode;
+                              _mfaController.clear();
+                              _error = null;
+                            }),
+                      child: Text(
+                        _useRecoveryCode
+                            ? 'Use an authenticator code'
+                            : 'Use a recovery code',
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _busy ? null : _cancelMfa,
+                    child: const Text('Back to sign-in'),
+                  ),
+                ] else if (_useApiToken)
                   TextFormField(
                     controller: _tokenController,
                     focusNode: _tokenFocus,
@@ -383,7 +509,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                         (v == null || v.isEmpty) ? 'Required' : null,
                   ),
                 ],
-                if (_oidcProviders.isNotEmpty) ...[
+                if (_pendingMfa == null && _oidcProviders.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
                     'Or continue with',
@@ -422,7 +548,13 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(widget.addingAccount ? 'Add account' : 'Sign in'),
+                      : Text(
+                          _pendingMfa != null
+                              ? 'Verify'
+                              : (widget.addingAccount
+                                    ? 'Add account'
+                                    : 'Sign in'),
+                        ),
                 ),
               ],
             ),

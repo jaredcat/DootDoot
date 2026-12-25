@@ -25,6 +25,24 @@ class TududiClient {
     return LoginResult.fromJson(_asMap(data));
   }
 
+  /// Completes a pending two-factor sign-in. Send a TOTP [code] or a
+  /// [recoveryCode]. CSRF is not required while the session is still pending.
+  Future<LoginResult> completeMfaLogin({
+    String? code,
+    String? recoveryCode,
+  }) async {
+    final body = <String, dynamic>{};
+    if (code != null && code.isNotEmpty) body['code'] = code;
+    if (recoveryCode != null && recoveryCode.isNotEmpty) {
+      body['recovery_code'] = recoveryCode;
+    }
+    if (body.isEmpty) {
+      throw TududiApiException(message: 'Enter an authentication code');
+    }
+    final data = await _post('/api/login/mfa', body);
+    return LoginResult.fromJson(_asMap(data));
+  }
+
   Future<void> logout() async {
     try {
       await dio.get<dynamic>('/api/logout');
@@ -186,17 +204,17 @@ class TududiClient {
   }
 
   Future<TududiArea> createArea(Map<String, dynamic> body) async {
-    final data = await _post('/api/area', body);
+    final data = await _post('/api/areas', body);
     return TududiArea.fromJson(_unwrapEntity(_asMap(data), 'area'));
   }
 
   Future<TududiArea> updateArea(String uid, Map<String, dynamic> body) async {
-    final data = await _patch('/api/area/$uid', body);
+    final data = await _patch('/api/areas/$uid', body);
     return TududiArea.fromJson(_unwrapEntity(_asMap(data), 'area'));
   }
 
   Future<void> deleteArea(String uid) async {
-    await _delete('/api/area/$uid');
+    await _delete('/api/areas/$uid');
   }
 
   // --- Notes ---
@@ -243,7 +261,12 @@ class TududiClient {
   }) async {
     final params = <String, dynamic>{'q': query};
     if (priority != null && priority.isNotEmpty) params['priority'] = priority;
-    if (due != null && due.isNotEmpty) params['due'] = due;
+    // Tududi treats overdue / no due date as extras, not due-date ranges.
+    if (due == 'overdue' || due == 'no_due_date') {
+      params['extras'] = due;
+    } else if (due != null && due.isNotEmpty) {
+      params['due'] = due;
+    }
     if (defer != null && defer.isNotEmpty) params['defer'] = defer;
     if (tags != null && tags.isNotEmpty) params['tags'] = tags.join(',');
     final data = await _get('/api/search', query: params);
@@ -284,12 +307,12 @@ class TududiClient {
   }
 
   Future<TududiGoal> getGoal(String uid) async {
-    final data = await _get('/api/goal/$uid');
+    final data = await _get('/api/goals/$uid');
     return TududiGoal.fromJson(_unwrapEntity(_asMap(data), 'goal'));
   }
 
   Future<TududiGoal> updateGoal(String uid, Map<String, dynamic> body) async {
-    final data = await _patch('/api/goal/$uid', body);
+    final data = await _patch('/api/goals/$uid', body);
     return TududiGoal.fromJson(_unwrapEntity(_asMap(data), 'goal'));
   }
 
@@ -299,12 +322,12 @@ class TududiClient {
   }
 
   Future<void> completeHabit(String uid) async {
-    await _post('/api/habit/$uid/complete', const {});
+    await _post('/api/habits/$uid/complete', const {});
   }
 
   /// Completions for a habit. Items include at least `id` and `completed_at`.
   Future<List<Map<String, dynamic>>> listHabitCompletions(String uid) async {
-    final data = await _get('/api/habit/$uid/completions');
+    final data = await _get('/api/habits/$uid/completions');
     if (data is List) {
       return data
           .whereType<Map>()
@@ -324,7 +347,7 @@ class TududiClient {
   }
 
   Future<void> deleteHabitCompletion(String uid, int completionId) async {
-    await _delete('/api/habit/$uid/completions/$completionId');
+    await _delete('/api/habits/$uid/completions/$completionId');
   }
 
   /// Undo today's completion when possible (deletes the latest completion).
@@ -382,13 +405,7 @@ class TududiClient {
 
   Future<List<Map<String, dynamic>>> listOidcProviders() async {
     try {
-      final data = await _get('/api/oidc/providers');
-      if (data is List) {
-        return data
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-      }
+      return parseOidcProviders(await _get('/api/oidc/providers'));
     } catch (_) {
       // Optional endpoint.
     }
@@ -460,18 +477,7 @@ class TududiClient {
     );
   }
 
-  String? _extractError(Object? data) {
-    if (data is Map) {
-      // Prefer `message` — tududi often puts a short code in `error`.
-      final message = data['message']?.toString();
-      if (message != null && message.isNotEmpty) return message;
-      final error = data['error']?.toString();
-      if (error != null && error.isNotEmpty) return error;
-      return data['msg']?.toString();
-    }
-    if (data is String && data.isNotEmpty) return data;
-    return null;
-  }
+  String? _extractError(Object? data) => extractTududiError(data);
 
   JsonMap _asMap(Object? data) {
     if (data is Map<String, dynamic>) return data;
@@ -514,4 +520,41 @@ class TududiClient {
         .map((e) => fromJson(Map<String, dynamic>.from(e)))
         .toList();
   }
+}
+
+/// Cloud returns `{ providers: [...] }`; older servers may return a raw list.
+List<Map<String, dynamic>> parseOidcProviders(Object? data) {
+  List<dynamic>? list;
+  if (data is List) {
+    list = data;
+  } else if (data is Map) {
+    final nested = data['providers'] ?? data['data'];
+    if (nested is List) list = nested;
+  }
+  if (list == null) return const [];
+  return list
+      .whereType<Map>()
+      .map((e) => Map<String, dynamic>.from(e))
+      .toList();
+}
+
+/// Pulls a human-readable message from a Tududi error body.
+String? extractTududiError(Object? data) {
+  if (data is Map) {
+    // Prefer `message` — tududi often puts a short code in `error`.
+    final message = data['message']?.toString();
+    if (message != null && message.isNotEmpty) return message;
+    final error = data['error']?.toString();
+    if (error != null && error.isNotEmpty) return error;
+    final errors = data['errors'];
+    if (errors is List && errors.isNotEmpty) {
+      final first = errors.first?.toString();
+      if (first != null && first.isNotEmpty) return first;
+    } else if (errors is String && errors.isNotEmpty) {
+      return errors;
+    }
+    return data['msg']?.toString();
+  }
+  if (data is String && data.isNotEmpty) return data;
+  return null;
 }

@@ -5,6 +5,35 @@ import 'account_profile.dart';
 import 'account_store.dart';
 import 'device_install_identity.dart';
 
+/// Outcome of password sign-in. MFA accounts stop at a pending cookie session.
+class PasswordSignInResult {
+  const PasswordSignInResult.complete(this.account) : pendingMfa = null;
+
+  const PasswordSignInResult.mfaRequired(this.pendingMfa) : account = null;
+
+  final AccountProfile? account;
+  final PendingMfaSignIn? pendingMfa;
+
+  bool get needsMfa => pendingMfa != null;
+}
+
+/// Cookie-backed half sign-in waiting for a TOTP or recovery code.
+class PendingMfaSignIn {
+  PendingMfaSignIn({
+    required this.baseUrl,
+    required this.email,
+    required this.cookieJar,
+    required this.sessionClient,
+    this.label,
+  });
+
+  final String baseUrl;
+  final String email;
+  final String? label;
+  final CookieJar cookieJar;
+  final TududiClient sessionClient;
+}
+
 /// Handles sign-in against a Tududi server and persists a Bearer token.
 class AccountSessionService {
   AccountSessionService(
@@ -18,7 +47,7 @@ class AccountSessionService {
   final DeviceInstallIdentity _deviceIdentity;
   final TududiClientFactory _factory;
 
-  Future<AccountProfile> signInWithPassword({
+  Future<PasswordSignInResult> signInWithPassword({
     required String baseUrl,
     required String email,
     required String password,
@@ -32,24 +61,78 @@ class AccountSessionService {
 
     await sessionClient.probeServer();
     final login = await sessionClient.login(email: email, password: password);
-    final resolvedEmail = login.user.email.isNotEmpty
-        ? login.user.email
-        : email;
-    final resolvedLabel = label ?? login.user.name ?? email;
+    if (login.mfaRequired) {
+      return PasswordSignInResult.mfaRequired(
+        PendingMfaSignIn(
+          baseUrl: normalized,
+          email: email,
+          label: label,
+          cookieJar: jar,
+          sessionClient: sessionClient,
+        ),
+      );
+    }
+
+    final account = await _finishPasswordSession(
+      sessionClient: sessionClient,
+      cookieJar: jar,
+      baseUrl: normalized,
+      email: email,
+      label: label,
+      login: login,
+    );
+    return PasswordSignInResult.complete(account);
+  }
+
+  /// Finishes a pending 2FA login on the same cookie jar, then mints a key.
+  Future<AccountProfile> completeMfaSignIn(
+    PendingMfaSignIn pending, {
+    String? code,
+    String? recoveryCode,
+  }) async {
+    final login = await pending.sessionClient.completeMfaLogin(
+      code: code,
+      recoveryCode: recoveryCode,
+    );
+    return _finishPasswordSession(
+      sessionClient: pending.sessionClient,
+      cookieJar: pending.cookieJar,
+      baseUrl: pending.baseUrl,
+      email: pending.email,
+      label: pending.label,
+      login: login,
+    );
+  }
+
+  Future<AccountProfile> _finishPasswordSession({
+    required TududiClient sessionClient,
+    required CookieJar cookieJar,
+    required String baseUrl,
+    required String email,
+    required LoginResult login,
+    String? label,
+  }) async {
+    final user = login.user;
+    if (user == null) {
+      throw TududiApiException(message: 'Login did not return a user');
+    }
+    final resolvedEmail = user.email.isNotEmpty ? user.email : email;
+    final resolvedLabel = label ?? user.name ?? email;
+    final userId = _storedUserId(user);
 
     final reused = await _tryReuseStoredToken(
-      baseUrl: normalized,
+      baseUrl: baseUrl,
       email: resolvedEmail,
       label: resolvedLabel,
-      userId: login.user.id,
+      userId: userId,
     );
     if (reused != null) return reused;
 
     // Prefer API token so mutating calls skip CSRF (session writes need it).
     final withCsrf = _factory.create(
       TududiClientConfig(
-        baseUrl: normalized,
-        cookieJar: jar,
+        baseUrl: baseUrl,
+        cookieJar: cookieJar,
         getCsrfToken: sessionClient.fetchCsrfToken,
       ),
     );
@@ -66,12 +149,12 @@ class AccountSessionService {
     }
 
     return _store.addAccount(
-      baseUrl: normalized,
+      baseUrl: baseUrl,
       email: resolvedEmail,
       authKind: AccountAuthKind.apiToken,
       bearerToken: token,
       label: resolvedLabel,
-      userId: login.user.id,
+      userId: userId,
     );
   }
 
@@ -92,7 +175,7 @@ class AccountSessionService {
       authKind: AccountAuthKind.apiToken,
       bearerToken: token,
       label: label ?? user.name ?? user.email,
-      userId: user.id,
+      userId: _storedUserId(user),
     );
   }
 
@@ -104,6 +187,9 @@ class AccountSessionService {
       TududiClientConfig(baseUrl: profile.baseUrl, bearerToken: token),
     );
   }
+
+  /// Persist a numeric user id only when the server actually sent one.
+  int? _storedUserId(TududiUser user) => user.id > 0 ? user.id : null;
 
   /// If this account is already on device with a working token, reuse it.
   Future<AccountProfile?> _tryReuseStoredToken({

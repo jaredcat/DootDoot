@@ -12,6 +12,12 @@ class TududiApiException implements Exception {
 
   bool get isGone => statusCode == 404 || statusCode == 410;
 
+  /// Pending two-factor login expired or used up its tries.
+  bool get isMfaExpired {
+    final data = body;
+    return data is Map && data['mfa_expired'] == true;
+  }
+
   bool get isRateLimited {
     if (statusCode == 429) return true;
     final lower = message.toLowerCase();

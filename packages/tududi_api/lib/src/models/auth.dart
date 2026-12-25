@@ -3,19 +3,24 @@ import 'package:equatable/equatable.dart';
 import 'user.dart';
 
 class LoginResult extends Equatable {
-  const LoginResult({required this.user});
+  const LoginResult({this.user, this.mfaRequired = false});
 
-  final TududiUser user;
+  /// Null when the password step only opened a pending 2FA challenge.
+  final TududiUser? user;
+  final bool mfaRequired;
 
   factory LoginResult.fromJson(Map<String, dynamic> json) {
-    final userJson = json['user'] is Map<String, dynamic>
-        ? json['user'] as Map<String, dynamic>
+    if (json['mfa_required'] == true) {
+      return const LoginResult(mfaRequired: true);
+    }
+    final userJson = json['user'] is Map
+        ? Map<String, dynamic>.from(json['user'] as Map)
         : json;
     return LoginResult(user: TududiUser.fromJson(userJson));
   }
 
   @override
-  List<Object?> get props => [user];
+  List<Object?> get props => [user, mfaRequired];
 }
 
 class ApiKeyInfo extends Equatable {
