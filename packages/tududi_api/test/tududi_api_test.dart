@@ -71,6 +71,24 @@ void main() {
       expect(task.toCreateJson()['name'], 'Walk dog');
     });
 
+    test('tasks that differ only by due time are not equal', () {
+      const morning = TududiTask(
+        id: 1,
+        uid: 'abc',
+        name: 'Rewards',
+        dueDate: '2026-12-25',
+        dueTime: '09:00',
+      );
+      const midnight = TududiTask(
+        id: 1,
+        uid: 'abc',
+        name: 'Rewards',
+        dueDate: '2026-12-25',
+        dueTime: '00:00',
+      );
+      expect(morning, isNot(midnight));
+    });
+
     test('formats project state labels', () {
       expect(ProjectState.label('not_started'), 'Not started');
       expect(ProjectState.label('in_progress'), 'In progress');

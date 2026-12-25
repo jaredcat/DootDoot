@@ -64,7 +64,6 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
           'note': _noteController.text.trim(),
           'status': task.status,
           'priority': task.priority,
-          'due_date': task.dueDate,
           if (task.projectId != null) 'project_id': task.projectId,
           if (task.projectUid != null) 'project_uid': task.projectUid,
         },

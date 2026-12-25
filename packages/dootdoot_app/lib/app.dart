@@ -7,6 +7,8 @@ import 'package:pro_api/pro_api.dart';
 import 'core/edit_history/edit_history.dart';
 import 'core/notifications/notification_bootstrap.dart';
 import 'core/notifications/notification_providers.dart';
+import 'core/providers.dart';
+import 'features/tasks/task_providers.dart';
 import 'core/offline/connectivity_sync.dart';
 import 'core/offline/offline_write_coordinator.dart';
 import 'core/routing/app_router.dart';
@@ -60,9 +62,21 @@ class _DootdootAppState extends ConsumerState<DootdootApp>
         ref.read(offlineWriteCoordinatorProvider).drain();
         // Pick up Play / App Store promo redemptions that happened outside the app.
         ref.read(proControllerProvider.notifier).syncPurchases();
+        _refreshAfterNotificationActions();
       case AppLifecycleState.inactive:
         break;
     }
+  }
+
+  Future<void> _refreshAfterNotificationActions() async {
+    try {
+      await ref.read(sharedPreferencesProvider).reload();
+    } catch (_) {}
+    ref.invalidate(notificationPreferencesProvider);
+    for (final filter in TaskListFilter.values) {
+      ref.invalidate(tasksProvider(filter));
+    }
+    ref.invalidate(notificationScheduleProvider);
   }
 
   @override

@@ -8,7 +8,10 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:tududi_api/tududi_api.dart';
 
+import 'notification_action_handler.dart';
+import 'notification_actions.dart';
 import 'notification_channels.dart';
+import 'notification_due.dart';
 import 'notification_preferences.dart';
 
 typedef NotificationTapHandler = void Function(String? payload);
@@ -56,21 +59,28 @@ class NotificationService {
     }
 
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const darwin = DarwinInitializationSettings(
+    final darwin = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
+      notificationCategories: taskDueDarwinCategories,
     );
     try {
       await _plugin.initialize(
-        settings: const InitializationSettings(
+        settings: InitializationSettings(
           android: android,
           iOS: darwin,
           macOS: darwin,
         ),
         onDidReceiveNotificationResponse: (response) {
+          if (TaskNotificationActions.isQuickAction(response.actionId)) {
+            handleTaskNotificationAction(response);
+            return;
+          }
           onNotificationTap?.call(response.payload);
         },
+        onDidReceiveBackgroundNotificationResponse:
+            onBackgroundNotificationResponse,
       );
       await _ensureAndroidChannels();
       _initialized = true;
@@ -154,11 +164,7 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       final granted = await android?.requestNotificationsPermission();
-      try {
-        await android?.requestExactAlarmsPermission();
-      } catch (_) {
-        // Older Android / missing permission — fall back to inexact later.
-      }
+      await requestExactAlarmsPermission();
       return granted ?? false;
     }
     if (Platform.isIOS || Platform.isMacOS) {
@@ -176,23 +182,37 @@ class NotificationService {
     return false;
   }
 
-  Future<AndroidScheduleMode> _androidScheduleMode() async {
-    if (kIsWeb || !Platform.isAndroid) {
-      return AndroidScheduleMode.exactAllowWhileIdle;
-    }
+  Future<bool> canScheduleExactAlarms() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
     try {
-      final canExact = await android?.canScheduleExactNotifications();
-      if (canExact == false) {
-        return AndroidScheduleMode.inexactAllowWhileIdle;
-      }
+      return await android?.canScheduleExactNotifications() ?? false;
     } catch (_) {
-      return AndroidScheduleMode.inexactAllowWhileIdle;
+      return false;
     }
-    return AndroidScheduleMode.exactAllowWhileIdle;
+  }
+
+  Future<void> requestExactAlarmsPermission() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    try {
+      await android?.requestExactAlarmsPermission();
+    } catch (_) {
+      // Older Android / missing permission — fall back to inexact later.
+    }
+  }
+
+  Future<AndroidScheduleMode> _androidScheduleMode() async {
+    if (await canScheduleExactAlarms()) {
+      return AndroidScheduleMode.exactAllowWhileIdle;
+    }
+    return AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
   Future<void> openSystemNotificationSettings() => openAppSettings();
@@ -207,54 +227,250 @@ class NotificationService {
   }) async {
     if (!_initialized) return;
 
-    await _plugin.cancelAllPendingNotifications();
-
     final authorized = await areNotificationsAuthorized();
-    if (!authorized) return;
+    if (!authorized) {
+      await _plugin.cancelAllPendingNotifications();
+      return;
+    }
 
+    try {
+      await preferences.reload();
+    } catch (_) {}
+
+    final keepIds = <int>{};
     if (preferences.taskDueEnabled) {
-      await _scheduleTaskDue(tasks);
+      keepIds.addAll(await _scheduleTaskDue(tasks));
     }
     if (preferences.dailyDigestEnabled) {
       await _scheduleDailyDigest(tasks);
+      keepIds.add(digestNotificationId);
     }
     if (proUnlocked && preferences.habitsEnabled) {
-      await _scheduleHabits(habits);
+      final habitId = await _scheduleHabits(habits);
+      if (habitId != null) keepIds.add(habitId);
     }
     if (proUnlocked && preferences.goalsEnabled) {
-      await _scheduleGoals(goals);
+      keepIds.addAll(await _scheduleGoals(goals));
     }
+    await _cancelStalePending(keepIds);
   }
 
-  Future<void> _scheduleTaskDue(List<TududiTask> tasks) async {
+  Future<Set<int>> _scheduleTaskDue(List<TududiTask> tasks) async {
     final upcoming = <({TududiTask task, tz.TZDateTime when})>[];
+    final missed = <({TududiTask task, tz.TZDateTime when})>[];
     final now = tz.TZDateTime.now(tz.local);
+    final keepIds = <int>{};
 
     for (final task in tasks) {
       if (!task.isOpen) continue;
-      final when = _dueDateTime(task);
-      if (when == null || !when.isAfter(now)) continue;
-      upcoming.add((task: task, when: when));
+      final uid = task.uid ?? task.id.toString();
+      final reminder = _taskReminder(task, uid: uid, now: now);
+      if (reminder == null) continue;
+      switch (reminder.action) {
+        case DueNotifyAction.schedule:
+          upcoming.add((task: task, when: reminder.when));
+        case DueNotifyAction.deliverNow:
+          missed.add((task: task, when: reminder.when));
+        case DueNotifyAction.skip:
+          break;
+      }
     }
 
     upcoming.sort((a, b) => a.when.compareTo(b.when));
+    missed.sort((a, b) => a.when.compareTo(b.when));
     final scheduleMode = await _androidScheduleMode();
+    final pendingIds = await _pendingIds();
+    final activeIds = await _activeIds();
+
+    for (final entry in missed.take(_maxTaskNotifications)) {
+      final uid = entry.task.uid ?? entry.task.id.toString();
+      final id = _taskNotificationId(uid);
+      final reminder = _taskReminder(entry.task, uid: uid, now: now);
+      final key = reminderDeliveryKey(
+        uid,
+        entry.when,
+        kind: reminder?.kind ?? 'due',
+      );
+      if (preferences.hasDeliveredDue(key) || activeIds.contains(id)) {
+        await preferences.markDeliveredDue(key);
+        if (reminder?.kind == 'snooze') {
+          await preferences.clearSnooze(uid);
+        }
+        // Keep the posted alert; cancel() also dismisses a shown notification.
+        keepIds.add(id);
+        continue;
+      }
+      // Give a just-due OS alarm a brief window to fire before replacing it.
+      if (pendingIds.contains(id) &&
+          now.difference(entry.when) <= dueNotificationDeliveryWindow) {
+        keepIds.add(id);
+        continue;
+      }
+      await _showTaskDue(id: id, uid: uid, task: entry.task);
+      await preferences.markDeliveredDue(key);
+      if (reminder?.kind == 'snooze') {
+        await preferences.clearSnooze(uid);
+      }
+      keepIds.add(id);
+    }
+
     for (final entry in upcoming.take(_maxTaskNotifications)) {
       final uid = entry.task.uid ?? entry.task.id.toString();
+      final id = _taskNotificationId(uid);
+      keepIds.add(id);
       await _plugin.zonedSchedule(
-        id: _taskNotificationId(uid),
+        id: id,
         scheduledDate: entry.when,
         title: 'Task due',
         body: entry.task.displayName,
         payload: 'task:$uid',
         androidScheduleMode: scheduleMode,
-        notificationDetails: _details(
-          channelId: DootNotificationChannels.taskDue,
-          channelName: DootNotificationChannels.taskDueName,
-          channelDescription: DootNotificationChannels.taskDueDescription,
-          importance: Importance.high,
-        ),
+        notificationDetails: _taskDueDetails(entry.task.displayName),
       );
+    }
+    return keepIds;
+  }
+
+  ({String kind, tz.TZDateTime when, DueNotifyAction action})? _taskReminder(
+    TududiTask task, {
+    required String uid,
+    required tz.TZDateTime now,
+  }) {
+    final snooze = preferences.snoozeUntil(uid);
+    if (snooze != null) {
+      final when = tzFromLocal(snooze);
+      return (
+        kind: 'snooze',
+        when: when,
+        action: when.isAfter(now)
+            ? DueNotifyAction.schedule
+            : DueNotifyAction.deliverNow,
+      );
+    }
+
+    final defer = taskDeferDateTime(task);
+    if (defer != null && defer.isAfter(now)) {
+      return (kind: 'defer', when: defer, action: DueNotifyAction.schedule);
+    }
+    if (defer != null) {
+      return (
+        kind: 'defer',
+        when: defer,
+        action: now.difference(defer) <= dueNotificationGrace
+            ? DueNotifyAction.deliverNow
+            : DueNotifyAction.skip,
+      );
+    }
+
+    final when = taskDueDateTime(task);
+    if (when == null) return null;
+    return (
+      kind: 'due',
+      when: when,
+      action: dueNotifyAction(
+        when: when,
+        now: now,
+        explicitDueTime: taskHasExplicitDueTime(task),
+      ),
+    );
+  }
+
+  Future<void> showTaskDue({required String uid, required String title}) {
+    return _plugin.show(
+      id: taskNotificationId(uid),
+      title: 'Task due',
+      body: title,
+      payload: 'task:$uid',
+      notificationDetails: _taskDueDetails(title),
+    );
+  }
+
+  Future<void> scheduleTaskDue({
+    required String uid,
+    required String title,
+    required DateTime when,
+  }) async {
+    final scheduled = tzFromLocal(when);
+    await _plugin.zonedSchedule(
+      id: taskNotificationId(uid),
+      scheduledDate: scheduled,
+      title: 'Task due',
+      body: title,
+      payload: 'task:$uid',
+      androidScheduleMode: await _androidScheduleMode(),
+      notificationDetails: _taskDueDetails(title),
+    );
+  }
+
+  Future<void> cancelTaskDue(String uid) =>
+      _plugin.cancel(id: taskNotificationId(uid));
+
+  Future<void> _showTaskDue({
+    required int id,
+    required String uid,
+    required TududiTask task,
+  }) {
+    return _plugin.show(
+      id: id,
+      title: 'Task due',
+      body: task.displayName,
+      payload: 'task:$uid',
+      notificationDetails: _taskDueDetails(task.displayName),
+    );
+  }
+
+  NotificationDetails _taskDueDetails(String body) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        DootNotificationChannels.taskDue,
+        DootNotificationChannels.taskDueName,
+        channelDescription: DootNotificationChannels.taskDueDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.reminder,
+        styleInformation: BigTextStyleInformation(body),
+        actions: taskDueAndroidActions,
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        categoryIdentifier: TaskNotificationActions.darwinCategory,
+      ),
+    );
+  }
+
+  Future<Set<int>> _pendingIds() async {
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      return {for (final item in pending) item.id};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<Set<int>> _activeIds() async {
+    try {
+      final active = await _plugin.getActiveNotifications();
+      return {
+        for (final item in active)
+          if (item.id != null) item.id!,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _cancelStalePending(Set<int> keepIds) async {
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final item in pending) {
+        if (!keepIds.contains(item.id)) {
+          await _plugin.cancel(id: item.id);
+        }
+      }
+    } catch (_) {
+      // Plugin unavailable in tests.
     }
   }
 
@@ -303,9 +519,9 @@ class NotificationService {
     );
   }
 
-  Future<void> _scheduleHabits(List<TududiHabit> habits) async {
+  Future<int?> _scheduleHabits(List<TududiHabit> habits) async {
     final incomplete = habits.where((h) => !h.completedToday).toList();
-    if (incomplete.isEmpty) return;
+    if (incomplete.isEmpty) return null;
 
     var when = tz.TZDateTime(
       tz.local,
@@ -335,11 +551,13 @@ class NotificationService {
         channelDescription: DootNotificationChannels.habitsDescription,
       ),
     );
+    return 200001;
   }
 
-  Future<void> _scheduleGoals(List<TududiGoal> goals) async {
+  Future<Set<int>> _scheduleGoals(List<TududiGoal> goals) async {
     final now = tz.TZDateTime.now(tz.local);
     final upcoming = <({TududiGoal goal, tz.TZDateTime when})>[];
+    final keepIds = <int>{};
 
     for (final goal in goals) {
       if (goal.status != 'active') continue;
@@ -362,8 +580,10 @@ class NotificationService {
     final scheduleMode = await _androidScheduleMode();
     for (final entry in upcoming.take(20)) {
       final uid = entry.goal.uid ?? entry.goal.id.toString();
+      final id = _goalNotificationId(uid);
+      keepIds.add(id);
       await _plugin.zonedSchedule(
-        id: _goalNotificationId(uid),
+        id: id,
         scheduledDate: entry.when,
         title: 'Goal deadline',
         body: entry.goal.title,
@@ -376,35 +596,7 @@ class NotificationService {
         ),
       );
     }
-  }
-
-  tz.TZDateTime? _dueDateTime(TududiTask task) {
-    final dateRaw = task.dueDate;
-    if (dateRaw == null || dateRaw.isEmpty) return null;
-    final date = DateTime.tryParse(dateRaw);
-    if (date == null) return null;
-
-    var hour = 9;
-    var minute = 0;
-    final timeRaw = task.dueTime;
-    if (timeRaw != null && timeRaw.isNotEmpty) {
-      final parts = timeRaw.split(':');
-      if (parts.isNotEmpty) {
-        hour = int.tryParse(parts[0]) ?? 9;
-      }
-      if (parts.length > 1) {
-        minute = int.tryParse(parts[1]) ?? 0;
-      }
-    }
-
-    return tz.TZDateTime(
-      tz.local,
-      date.year,
-      date.month,
-      date.day,
-      hour,
-      minute,
-    );
+    return keepIds;
   }
 
   NotificationDetails _details({
@@ -431,7 +623,9 @@ class NotificationService {
     );
   }
 
-  int _taskNotificationId(String uid) => 1000 + (uid.hashCode.abs() % 90000);
+  int taskNotificationId(String uid) => 1000 + (uid.hashCode.abs() % 90000);
+
+  int _taskNotificationId(String uid) => taskNotificationId(uid);
 
   int _goalNotificationId(String uid) => 300000 + (uid.hashCode.abs() % 90000);
 }

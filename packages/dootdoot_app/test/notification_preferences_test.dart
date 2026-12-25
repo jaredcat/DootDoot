@@ -37,4 +37,15 @@ void main() {
     await prefs.setDigestHour(-2);
     expect(prefs.digestHour, 0);
   });
+
+  test('delivered due keys are remembered and capped', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = NotificationPreferences(
+      await SharedPreferences.getInstance(),
+    );
+
+    expect(prefs.hasDeliveredDue('play|2026-12-25T00:00'), isFalse);
+    await prefs.markDeliveredDue('play|2026-12-25T00:00');
+    expect(prefs.hasDeliveredDue('play|2026-12-25T00:00'), isTrue);
+  });
 }

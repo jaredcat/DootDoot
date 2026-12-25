@@ -314,6 +314,7 @@ class TududiTask extends Equatable {
     name,
     status,
     dueDate,
+    dueTime,
     projectId,
     recurrenceType,
     recurrenceInterval,

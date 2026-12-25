@@ -25,7 +25,7 @@ final notificationAuthorizationProvider = FutureProvider<bool>((ref) async {
   return service.areNotificationsAuthorized();
 });
 
-/// Rebuilds local schedules whenever today/upcoming (and Pro habits/goals) change.
+/// Rebuilds local schedules whenever the active task list (and Pro habits/goals) change.
 final notificationScheduleProvider = FutureProvider<void>((ref) async {
   final account = ref.watch(activeAccountProvider);
   if (account == null) return;
@@ -33,15 +33,9 @@ final notificationScheduleProvider = FutureProvider<void>((ref) async {
   final service = ref.watch(notificationServiceProvider);
   final isPro = ref.watch(proControllerProvider);
 
-  final today = await ref.watch(tasksProvider(TaskListFilter.today).future);
-  final upcoming = await ref.watch(
-    tasksProvider(TaskListFilter.upcoming).future,
-  );
-
-  final deduped = <String, TududiTask>{};
-  for (final task in [...today, ...upcoming]) {
-    deduped[task.uid ?? '${task.id}'] = task;
-  }
+  // Use the full active list so due-time reminders are not limited to the
+  // Today/Upcoming windows the UI happens to be showing.
+  final tasks = await ref.watch(tasksProvider(TaskListFilter.all).future);
 
   final habits = isPro
       ? await ref.watch(habitsProvider.future)
@@ -51,7 +45,7 @@ final notificationScheduleProvider = FutureProvider<void>((ref) async {
       : const <TududiGoal>[];
 
   await service.rescheduleFromTasks(
-    tasks: deduped.values.toList(),
+    tasks: tasks,
     habits: habits,
     goals: goals,
     proUnlocked: isPro,

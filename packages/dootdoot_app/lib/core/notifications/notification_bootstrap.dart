@@ -22,6 +22,7 @@ class NotificationBootstrap extends ConsumerStatefulWidget {
 
 class _NotificationBootstrapState extends ConsumerState<NotificationBootstrap> {
   var _promptScheduled = false;
+  var _exactPromptScheduled = false;
 
   Future<void> _maybePrompt() async {
     if (!mounted || _promptScheduled) return;
@@ -34,6 +35,7 @@ class _NotificationBootstrapState extends ConsumerState<NotificationBootstrap> {
     final prefs = ref.read(notificationPreferencesProvider);
     if (prefs.permissionAsked) {
       await BackgroundSync.register();
+      await _maybeRequestExactAlarms();
       return;
     }
 
@@ -98,6 +100,7 @@ class _NotificationBootstrapState extends ConsumerState<NotificationBootstrap> {
 
     if (enableDefaults) {
       final granted = await service.requestPermission();
+      await prefs.setExactAsked(true);
       if (granted) {
         await prefs.enableRecommendedDefaults();
         ref.invalidate(notificationPreferencesProvider);
@@ -107,6 +110,21 @@ class _NotificationBootstrapState extends ConsumerState<NotificationBootstrap> {
 
     await BackgroundSync.register();
     ref.invalidate(notificationAuthorizationProvider);
+  }
+
+  Future<void> _maybeRequestExactAlarms() async {
+    if (_exactPromptScheduled) return;
+    final prefs = ref.read(notificationPreferencesProvider);
+    if (!prefs.taskDueEnabled || prefs.exactAsked) return;
+    _exactPromptScheduled = true;
+    final service = ref.read(notificationServiceProvider);
+    if (await service.canScheduleExactAlarms()) {
+      await prefs.setExactAsked(true);
+      return;
+    }
+    await service.requestExactAlarmsPermission();
+    await prefs.setExactAsked(true);
+    ref.invalidate(notificationScheduleProvider);
   }
 
   @override
@@ -132,6 +150,13 @@ class _NotificationBootstrapState extends ConsumerState<NotificationBootstrap> {
           // Allow a second attempt if the sheet never opens.
           _promptScheduled = false;
           await _maybePrompt();
+        });
+      } else if (prefs.permissionAsked &&
+          prefs.taskDueEnabled &&
+          !prefs.exactAsked &&
+          !_exactPromptScheduled) {
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          await _maybeRequestExactAlarms();
         });
       }
     }

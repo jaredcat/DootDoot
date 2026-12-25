@@ -133,6 +133,22 @@ String formatDateYmd(DateTime date) {
 
 String todayYmd() => formatDateYmd(DateTime.now());
 
+/// tududi clears `due_has_time` when a patch sends `due_date` without `due_time`.
+/// Keep the existing clock time unless the caller is changing or clearing it.
+Map<String, dynamic> preserveDueTimeOnPatch(
+  TududiTask task,
+  Map<String, dynamic> body,
+) {
+  if (!body.containsKey('due_date') || body.containsKey('due_time')) {
+    return body;
+  }
+  final dueDate = body['due_date']?.toString();
+  if (dueDate == null || dueDate.isEmpty) return body;
+  final time = task.dueTime;
+  if (time == null || time.isEmpty) return body;
+  return {...body, 'due_time': time};
+}
+
 String tomorrowYmd() =>
     formatDateYmd(DateTime.now().add(const Duration(days: 1)));
 
@@ -186,19 +202,18 @@ Future<void> patchTaskFields(
   final uid = task.uid;
   if (uid == null) return;
   try {
-    final patchBody = {
+    final patchBody = preserveDueTimeOnPatch(task, {
       'name': task.displayName,
       'note': task.note,
       'status': task.status,
       'priority': task.priority,
-      'due_date': task.dueDate,
       if (task.projectId != null) 'project_id': task.projectId,
       if (task.projectUid != null) 'project_uid': task.projectUid,
       if (task.areaId != null) 'area_id': task.areaId,
       if (task.areaUid != null) 'area_uid': task.areaUid,
       if (task.goalUid != null) 'goal_uid': task.goalUid,
       ...body,
-    };
+    });
     final result = await ref
         .read(offlineWriteCoordinatorProvider)
         .updateTask(uid, patchBody, current: task);

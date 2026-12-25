@@ -7,6 +7,7 @@ build/
 **/doc/api/
 .flutter-plugins
 .flutter-plugins-dependencies
+.fvm/
 **/Generated.xcconfig
 **/flutter_export_environment.sh
 **/Flutter.podspec

@@ -59,15 +59,42 @@ class NotificationsSettingsPage extends ConsumerWidget {
           SwitchListTile(
             title: const Text('Task due reminders'),
             subtitle: const Text(
-              'Alert when a task reaches its due date or time',
+              'Alert when a task is due. Actions: Done, Snooze, Tomorrow',
             ),
             value: prefs.taskDueEnabled,
             onChanged: (value) async {
               await prefs.setTaskDueEnabled(value);
+              if (value) {
+                await service.requestExactAlarmsPermission();
+                await prefs.setExactAsked(true);
+              }
               ref.invalidate(notificationPreferencesProvider);
               ref.invalidate(notificationScheduleProvider);
             },
           ),
+          if (!kIsWeb && Platform.isAndroid && prefs.taskDueEnabled)
+            FutureBuilder<bool>(
+              future: service.canScheduleExactAlarms(),
+              builder: (context, snapshot) {
+                if (snapshot.data != false) return const SizedBox.shrink();
+                return ListTile(
+                  title: const Text('Allow exact reminder times'),
+                  subtitle: const Text(
+                    'Android needs Alarms & reminders access so due times '
+                    'such as 12:00 AM can fire on time.',
+                  ),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      await service.requestExactAlarmsPermission();
+                      await prefs.setExactAsked(true);
+                      ref.invalidate(notificationPreferencesProvider);
+                      ref.invalidate(notificationScheduleProvider);
+                    },
+                    child: const Text('Allow'),
+                  ),
+                );
+              },
+            ),
           SwitchListTile(
             title: const Text('Today summary'),
             subtitle: Text(

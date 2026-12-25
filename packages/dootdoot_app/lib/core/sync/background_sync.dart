@@ -83,6 +83,7 @@ abstract final class BackgroundSync {
       final allTasks = <TududiTask>[];
       final allHabits = <TududiHabit>[];
       final allGoals = <TududiGoal>[];
+      var fetchedAny = false;
 
       for (final account in accounts) {
         final token = await secrets.readBearerToken(account.id);
@@ -94,6 +95,7 @@ abstract final class BackgroundSync {
           final active = await client.listTasks(type: 'all', status: 'active');
           final upcoming = await client.listTasks(type: 'upcoming');
           allTasks.addAll([...active, ...upcoming]);
+          fetchedAny = true;
 
           if (proUnlocked) {
             final cache = DriftOfflineCache.open(prefs: prefs);
@@ -113,6 +115,10 @@ abstract final class BackgroundSync {
           // Best-effort: reachability / auth failures retry on the next wake.
         }
       }
+
+      // A failed refresh must not wipe alarms that are already scheduled,
+      // including a midnight reminder that has not fired yet.
+      if (!fetchedAny) return;
 
       final deduped = <String, TududiTask>{};
       for (final task in allTasks) {
