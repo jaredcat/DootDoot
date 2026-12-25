@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../apps/mobile"
+
+has_device_flag=0
+for arg in "$@"; do
+  case "$arg" in
+    -d|--device-id|--device-id=*) has_device_flag=1 ;;
+  esac
+done
+
+if [[ "$has_device_flag" -eq 1 ]]; then
+  exec flutter run "$@"
+fi
+
+android_ids=()
+while IFS= read -r id; do
+  android_ids+=("$id")
+done < <(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+
+if [[ "${#android_ids[@]}" -eq 0 ]]; then
+  echo "No Android device found. Connect a phone or start an emulator." >&2
+  exit 1
+fi
+
+if [[ "${#android_ids[@]}" -gt 1 ]]; then
+  echo "Multiple Android devices found. Re-run with -d <id>:" >&2
+  printf '  %s\n' "${android_ids[@]}" >&2
+  exit 1
+fi
+
+exec flutter run -d "${android_ids[0]}" "$@"
