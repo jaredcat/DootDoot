@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pro_api/pro_api.dart';
+import 'package:tududi_api/tududi_api.dart';
 
 import '../../features/accounts/accounts_page.dart';
 import '../../features/areas/area_detail_page.dart';
@@ -165,9 +166,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ];
   }
 
+  final homeLocation = useCustom ? '/nav/0' : '/today';
+
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,
+    refreshListenable: ref.watch(sessionAuthRefreshProvider),
+    redirect: (context, state) async {
+      final auth = await ref.read(sessionAuthProvider.future);
+      final path = state.uri.path;
+      final adding = state.uri.queryParameters['add'] == '1';
+      final reauth = state.uri.queryParameters['reauth'] == '1';
+      final onSignIn = path == '/sign-in';
+      final onOnboarding = path == '/onboarding';
+
+      switch (auth) {
+        case SessionAuth.signedOut:
+          if (onOnboarding || onSignIn) return null;
+          return '/onboarding';
+        case SessionAuth.needsReauth:
+          if (onSignIn && reauth) return null;
+          final account = ref.read(activeAccountProvider);
+          final kind = account != null && TududiUrls.isCloud(account.baseUrl)
+              ? 'cloud'
+              : 'self';
+          return '/sign-in?kind=$kind&reauth=1';
+        case SessionAuth.signedIn:
+          if (onOnboarding || (onSignIn && !adding)) return homeLocation;
+          return null;
+      }
+    },
     routes: [
       GoRoute(
         path: '/onboarding',
@@ -178,7 +206,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final kind = state.uri.queryParameters['kind'] ?? 'cloud';
           final add = state.uri.queryParameters['add'] == '1';
-          return SignInPage(kind: kind, addingAccount: add);
+          final reauth = state.uri.queryParameters['reauth'] == '1';
+          return SignInPage(kind: kind, addingAccount: add, reauth: reauth);
         },
       ),
       StatefulShellRoute.indexedStack(

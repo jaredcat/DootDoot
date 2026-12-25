@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pro_api/pro_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,6 +45,30 @@ final tududiClientProvider = FutureProvider<TududiClient?>((ref) async {
   final account = ref.watch(activeAccountProvider);
   final session = ref.watch(accountSessionProvider);
   return session.clientFor(account);
+});
+
+/// Whether the active account can actually call tududi.
+enum SessionAuth { signedOut, needsReauth, signedIn }
+
+final sessionAuthProvider = FutureProvider<SessionAuth>((ref) async {
+  final accounts = ref.watch(accountsProvider);
+  if (accounts.isEmpty) return SessionAuth.signedOut;
+  final account = ref.watch(activeAccountProvider);
+  if (account == null) return SessionAuth.signedOut;
+  final hasToken = await ref
+      .read(accountStoreProvider)
+      .hasBearerToken(account.id);
+  return hasToken ? SessionAuth.signedIn : SessionAuth.needsReauth;
+});
+
+/// Bumps when [sessionAuthProvider] settles so GoRouter re-runs redirects.
+final sessionAuthRefreshProvider = Provider<ValueNotifier<int>>((ref) {
+  final notifier = ValueNotifier<int>(0);
+  ref.listen<AsyncValue<SessionAuth>>(sessionAuthProvider, (_, _) {
+    notifier.value++;
+  });
+  ref.onDispose(notifier.dispose);
+  return notifier;
 });
 
 final offlineCacheProvider = Provider<OfflineCachePort>((ref) {

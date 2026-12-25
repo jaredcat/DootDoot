@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/widgets/shell_list_padding.dart';
 import '../tasks/today_section_prefs.dart';
 
 /// Tududi-parity toggles for Today page sections (Planned is always shown).
@@ -15,6 +16,7 @@ class TodaySettingsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Today')),
       body: ListView(
+        padding: shellListPadding(context),
         children: [
           const ListTile(
             subtitle: Text(

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:dootdoot_design/dootdoot_design.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pro_api/pro_api.dart';
 
+import 'core/accounts/session_reauth_notice.dart';
 import 'core/edit_history/edit_history.dart';
 import 'core/notifications/notification_bootstrap.dart';
 import 'core/notifications/notification_providers.dart';
@@ -25,6 +29,7 @@ class _DootdootAppState extends ConsumerState<DootdootApp>
   @override
   void initState() {
     super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final service = ref.read(notificationServiceProvider);
@@ -62,6 +67,7 @@ class _DootdootAppState extends ConsumerState<DootdootApp>
         ref.read(offlineWriteCoordinatorProvider).drain();
         // Pick up Play / App Store promo redemptions that happened outside the app.
         ref.read(proControllerProvider.notifier).syncPurchases();
+        ref.invalidate(sessionAuthProvider);
         _refreshAfterNotificationActions();
       case AppLifecycleState.inactive:
         break;
@@ -79,9 +85,36 @@ class _DootdootAppState extends ConsumerState<DootdootApp>
     ref.invalidate(notificationScheduleProvider);
   }
 
+  Future<void> _syncReauthNotice(SessionAuth auth) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final service = ref.read(notificationServiceProvider);
+    if (auth == SessionAuth.needsReauth) {
+      final account = ref.read(activeAccountProvider);
+      if (account == null) return;
+      await SessionReauthNotice.maybeShow(
+        service: service,
+        prefs: prefs,
+        accountId: account.id,
+      );
+      return;
+    }
+    if (auth == SessionAuth.signedIn || auth == SessionAuth.signedOut) {
+      await SessionReauthNotice.clear(service: service, prefs: prefs);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    ref.listen<AsyncValue<SessionAuth>>(sessionAuthProvider, (_, next) {
+      next.whenData((auth) => unawaited(_syncReauthNotice(auth)));
+    });
+    ref.watch(sessionAuthProvider).whenData((auth) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_syncReauthNotice(auth));
+      });
+    });
 
     return MaterialApp.router(
       title: 'DootDoot',

@@ -140,6 +140,19 @@ class AccountStore {
     return _secrets.readBearerToken(accountId);
   }
 
+  /// True when this account still has a usable API token on device.
+  ///
+  /// Android Auto Backup can restore the account list without Keystore-backed
+  /// secrets, which leaves a profile that cannot talk to tududi.
+  Future<bool> hasBearerToken(String accountId) async {
+    try {
+      final token = await bearerTokenFor(accountId);
+      return token != null && token.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _saveAccounts(List<AccountProfile> accounts) async {
     final encoded = jsonEncode(accounts.map((a) => a.toJson()).toList());
     await _prefs.setString(_accountsKey, encoded);

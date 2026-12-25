@@ -25,4 +25,16 @@ void main() {
     expect(dark.snackBarTheme.behavior, SnackBarBehavior.floating);
     expect(dark.listTileTheme.titleTextStyle, isNotNull);
   });
+
+  test('system bars stay transparent with contrasting icons', () {
+    expect(
+      DootTheme.light().appBarTheme.systemOverlayStyle,
+      DootTheme.lightOverlay,
+    );
+    expect(
+      DootTheme.dark().appBarTheme.systemOverlayStyle,
+      DootTheme.darkOverlay,
+    );
+    expect(DootTheme.onBrandOverlay.statusBarIconBrightness, Brightness.light);
+  });
 }

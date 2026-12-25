@@ -8,14 +8,24 @@ import 'package:tududi_api/tududi_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/accounts/account_session.dart';
+import '../../core/accounts/session_reauth_notice.dart';
+import '../../core/notifications/notification_providers.dart';
 import '../../core/providers.dart';
 
 class SignInPage extends ConsumerStatefulWidget {
-  const SignInPage({super.key, required this.kind, this.addingAccount = false});
+  const SignInPage({
+    super.key,
+    required this.kind,
+    this.addingAccount = false,
+    this.reauth = false,
+  });
 
   /// `cloud` or `self`
   final String kind;
   final bool addingAccount;
+
+  /// Re-enter credentials for an account whose saved token is gone.
+  final bool reauth;
 
   @override
   ConsumerState<SignInPage> createState() => _SignInPageState();
@@ -53,6 +63,14 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     _urlController = TextEditingController(
       text: _isCloud ? TududiUrls.cloud : 'https://',
     );
+    if (widget.reauth) {
+      final account = ref.read(activeAccountProvider);
+      if (account != null) {
+        _kind = TududiUrls.isCloud(account.baseUrl) ? 'cloud' : 'self';
+        _urlController.text = account.baseUrl;
+        _emailController.text = account.email;
+      }
+    }
     _urlController.addListener(_scheduleOidcLoad);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadOidc());
   }
@@ -187,6 +205,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
   Future<void> _finishSuccessfulSignIn() async {
     ref.read(accountsProvider.notifier).refresh();
+    ref.invalidate(sessionAuthProvider);
+    await SessionReauthNotice.clear(
+      service: ref.read(notificationServiceProvider),
+      prefs: ref.read(sharedPreferencesProvider),
+    );
     final id = ref.read(accountStoreProvider).activeAccountId;
     if (id != null) {
       await ref.read(activeAccountIdProvider.notifier).switchTo(id);
@@ -245,47 +268,49 @@ class _SignInPageState extends ConsumerState<SignInPage> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Multiple accounts with Pro',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Free includes one tududi account. DootDoot Pro unlocks unlimited '
-              'accounts so you can switch between Cloud and self-hosted '
-              'servers — plus calendar, goals, habits, boards, and offline sync.',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 24),
-            if (controller.canPurchase) ...[
-              FilledButton(
-                onPressed: () async {
-                  try {
-                    await controller.purchase();
-                  } on ProPurchaseException catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(e.message)));
-                    }
-                  }
-                },
-                child: const Text('Unlock Pro'),
-              ),
-              TextButton(
-                onPressed: () => restoreProWithFeedback(context, ref),
-                child: const Text('Restore purchase'),
-              ),
-            ] else
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Text(
-                'Get DootDoot Pro to add another account.',
-                style: Theme.of(context).textTheme.bodyMedium,
+                'Multiple accounts with Pro',
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                'Free includes one tududi account. DootDoot Pro unlocks unlimited '
+                'accounts so you can switch between Cloud and self-hosted '
+                'servers — plus calendar, goals, habits, boards, and offline sync.',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 24),
+              if (controller.canPurchase) ...[
+                FilledButton(
+                  onPressed: () async {
+                    try {
+                      await controller.purchase();
+                    } on ProPurchaseException catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(e.message)));
+                      }
+                    }
+                  },
+                  child: const Text('Unlock Pro'),
+                ),
+                TextButton(
+                  onPressed: () => restoreProWithFeedback(context, ref),
+                  child: const Text('Restore purchase'),
+                ),
+              ] else
+                Text(
+                  'Get DootDoot Pro to add another account.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -300,7 +325,9 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.addingAccount
+          widget.reauth
+              ? 'Sign in again'
+              : widget.addingAccount
               ? 'Add account'
               : (_isCloud ? 'tududi Cloud' : 'Self-hosted'),
         ),
@@ -309,252 +336,263 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       // Android, and the web engine only pair a login when the username and
       // password exist together. Commit the save prompt after a successful
       // sign-in; cancel it if the user leaves without signing in.
-      body: AutofillGroup(
-        onDisposeAction: _loginSucceeded
-            ? AutofillContextAction.commit
-            : AutofillContextAction.cancel,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Unofficial app. Data stays on the tududi server you connect to.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: 'cloud',
-                      label: Text('tududi Cloud', maxLines: 1),
-                    ),
-                    ButtonSegment(
-                      value: 'self',
-                      label: Text('Self-hosted', maxLines: 1),
+      body: SafeArea(
+        child: AutofillGroup(
+          onDisposeAction: _loginSucceeded
+              ? AutofillContextAction.commit
+              : AutofillContextAction.cancel,
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Unofficial app. Data stays on the tududi server you connect to.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (widget.reauth) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'This device no longer has the saved login for this account. '
+                      'Sign in again to load your tasks.',
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
-                  selected: {_kind},
-                  onSelectionChanged: _busy
-                      ? null
-                      : (selected) => _setKind(selected.first),
-                ),
-                const SizedBox(height: 16),
-                if (!_isCloud && _pendingMfa == null) ...[
-                  TextFormField(
-                    controller: _urlController,
-                    focusNode: _urlFocus,
-                    decoration: const InputDecoration(
-                      labelText: 'Server URL',
-                      hintText: 'https://tududi.example.com',
-                    ),
-                    keyboardType: TextInputType.url,
-                    // null (not `[]` / `url`): leave the AutofillGroup.
-                    // Otherwise 1Password / Keychain treat this as the first
-                    // login field and dump the email here.
-                    autofillHints: null,
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    smartDashesType: SmartDashesType.disabled,
-                    smartQuotesType: SmartQuotesType.disabled,
-                    spellCheckConfiguration:
-                        const SpellCheckConfiguration.disabled(),
-                    onFieldSubmitted: (_) {
-                      (_useApiToken ? _tokenFocus : _emailFocus).requestFocus();
-                    },
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Required';
-                      try {
-                        TududiUrls.normalizeBaseUrl(v);
-                      } catch (_) {
-                        return 'Invalid URL';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (_pendingMfa == null)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Sign in with API token'),
-                    subtitle: const Text('Use for SSO-only servers'),
-                    value: _useApiToken,
-                    onChanged: (v) => setState(() => _useApiToken = v),
-                  ),
-                if (_pendingMfa != null) ...[
-                  Text(
-                    'Two-factor authentication',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _useRecoveryCode
-                        ? 'Enter one of your recovery codes to finish signing in.'
-                        : 'Enter the 6-digit code from your authenticator app.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _mfaController,
-                    focusNode: _mfaFocus,
-                    decoration: InputDecoration(
-                      labelText: _useRecoveryCode
-                          ? 'Recovery code'
-                          : 'Authentication code',
-                    ),
-                    keyboardType: _useRecoveryCode
-                        ? TextInputType.text
-                        : TextInputType.number,
-                    autofillHints: _useRecoveryCode
-                        ? null
-                        : const [AutofillHints.oneTimeCode],
-                    textInputAction: TextInputAction.done,
-                    autocorrect: false,
-                    enableIMEPersonalizedLearning: false,
-                    spellCheckConfiguration:
-                        const SpellCheckConfiguration.disabled(),
-                    onFieldSubmitted: (_) => _submit(),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() {
-                              _useRecoveryCode = !_useRecoveryCode;
-                              _mfaController.clear();
-                              _error = null;
-                            }),
-                      child: Text(
-                        _useRecoveryCode
-                            ? 'Use an authenticator code'
-                            : 'Use a recovery code',
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _busy ? null : _cancelMfa,
-                    child: const Text('Back to sign-in'),
-                  ),
-                ] else if (_useApiToken)
-                  TextFormField(
-                    controller: _tokenController,
-                    focusNode: _tokenFocus,
-                    decoration: const InputDecoration(
-                      labelText: 'API token',
-                      hintText: 'tt_…',
-                    ),
-                    keyboardType: TextInputType.text,
-                    autofillHints: const [AutofillHints.password],
-                    textInputAction: TextInputAction.done,
-                    autocorrect: false,
-                    enableIMEPersonalizedLearning: false,
-                    spellCheckConfiguration:
-                        const SpellCheckConfiguration.disabled(),
-                    onFieldSubmitted: (_) => _submit(),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
-                  )
-                else ...[
-                  TextFormField(
-                    controller: _emailController,
-                    focusNode: _emailFocus,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      hintText: 'name@example.com',
-                    ),
-                    // First hint wins on iOS and web. `username` is what 1Password,
-                    // iCloud Keychain, and Google Password Manager pair with a
-                    // password; `email` is an extra hint for Android.
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [
-                      AutofillHints.username,
-                      AutofillHints.email,
-                    ],
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    smartDashesType: SmartDashesType.disabled,
-                    smartQuotesType: SmartQuotesType.disabled,
-                    spellCheckConfiguration:
-                        const SpellCheckConfiguration.disabled(),
-                    onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _passwordController,
-                    focusNode: _passwordFocus,
-                    decoration: const InputDecoration(labelText: 'Password'),
-                    // Text, not visiblePassword: that is the keyboard type iOS
-                    // pairs with a password content type. obscureText marks it secret.
-                    keyboardType: TextInputType.text,
-                    autofillHints: const [AutofillHints.password],
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    autocorrect: false,
-                    enableIMEPersonalizedLearning: false,
-                    spellCheckConfiguration:
-                        const SpellCheckConfiguration.disabled(),
-                    onFieldSubmitted: (_) => _submit(),
-                    validator: (v) =>
-                        (v == null || v.isEmpty) ? 'Required' : null,
-                  ),
-                ],
-                if (_pendingMfa == null && _oidcProviders.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  Text(
-                    'Or continue with',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  ..._oidcProviders.map((p) {
-                    final slug = (p['slug'] ?? '').toString();
-                    final name = (p['name'] ?? slug).toString();
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: OutlinedButton(
-                        onPressed: _busy || slug.isEmpty
-                            ? null
-                            : () => _openOidc(slug),
-                        child: Text('Sign in with $name'),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: 'cloud',
+                        label: Text('tududi Cloud', maxLines: 1),
                       ),
-                    );
-                  }),
-                ],
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                      ButtonSegment(
+                        value: 'self',
+                        label: Text('Self-hosted', maxLines: 1),
+                      ),
+                    ],
+                    selected: {_kind},
+                    onSelectionChanged: _busy
+                        ? null
+                        : (selected) => _setKind(selected.first),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!_isCloud && _pendingMfa == null) ...[
+                    TextFormField(
+                      controller: _urlController,
+                      focusNode: _urlFocus,
+                      decoration: const InputDecoration(
+                        labelText: 'Server URL',
+                        hintText: 'https://tududi.example.com',
+                      ),
+                      keyboardType: TextInputType.url,
+                      // null (not `[]` / `url`): leave the AutofillGroup.
+                      // Otherwise 1Password / Keychain treat this as the first
+                      // login field and dump the email here.
+                      autofillHints: null,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      smartDashesType: SmartDashesType.disabled,
+                      smartQuotesType: SmartQuotesType.disabled,
+                      spellCheckConfiguration:
+                          const SpellCheckConfiguration.disabled(),
+                      onFieldSubmitted: (_) {
+                        (_useApiToken ? _tokenFocus : _emailFocus)
+                            .requestFocus();
+                      },
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return 'Required';
+                        try {
+                          TududiUrls.normalizeBaseUrl(v);
+                        } catch (_) {
+                          return 'Invalid URL';
+                        }
+                        return null;
+                      },
                     ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_pendingMfa == null)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Sign in with API token'),
+                      subtitle: const Text('Use for SSO-only servers'),
+                      value: _useApiToken,
+                      onChanged: (v) => setState(() => _useApiToken = v),
+                    ),
+                  if (_pendingMfa != null) ...[
+                    Text(
+                      'Two-factor authentication',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _useRecoveryCode
+                          ? 'Enter one of your recovery codes to finish signing in.'
+                          : 'Enter the 6-digit code from your authenticator app.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _mfaController,
+                      focusNode: _mfaFocus,
+                      decoration: InputDecoration(
+                        labelText: _useRecoveryCode
+                            ? 'Recovery code'
+                            : 'Authentication code',
+                      ),
+                      keyboardType: _useRecoveryCode
+                          ? TextInputType.text
+                          : TextInputType.number,
+                      autofillHints: _useRecoveryCode
+                          ? null
+                          : const [AutofillHints.oneTimeCode],
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration:
+                          const SpellCheckConfiguration.disabled(),
+                      onFieldSubmitted: (_) => _submit(),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
+                                _useRecoveryCode = !_useRecoveryCode;
+                                _mfaController.clear();
+                                _error = null;
+                              }),
+                        child: Text(
+                          _useRecoveryCode
+                              ? 'Use an authenticator code'
+                              : 'Use a recovery code',
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _busy ? null : _cancelMfa,
+                      child: const Text('Back to sign-in'),
+                    ),
+                  ] else if (_useApiToken)
+                    TextFormField(
+                      controller: _tokenController,
+                      focusNode: _tokenFocus,
+                      decoration: const InputDecoration(
+                        labelText: 'API token',
+                        hintText: 'tt_…',
+                      ),
+                      keyboardType: TextInputType.text,
+                      autofillHints: const [AutofillHints.password],
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration:
+                          const SpellCheckConfiguration.disabled(),
+                      onFieldSubmitted: (_) => _submit(),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    )
+                  else ...[
+                    TextFormField(
+                      controller: _emailController,
+                      focusNode: _emailFocus,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        hintText: 'name@example.com',
+                      ),
+                      // First hint wins on iOS and web. `username` is what 1Password,
+                      // iCloud Keychain, and Google Password Manager pair with a
+                      // password; `email` is an extra hint for Android.
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [
+                        AutofillHints.username,
+                        AutofillHints.email,
+                      ],
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      smartDashesType: SmartDashesType.disabled,
+                      smartQuotesType: SmartQuotesType.disabled,
+                      spellCheckConfiguration:
+                          const SpellCheckConfiguration.disabled(),
+                      onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _passwordController,
+                      focusNode: _passwordFocus,
+                      decoration: const InputDecoration(labelText: 'Password'),
+                      // Text, not visiblePassword: that is the keyboard type iOS
+                      // pairs with a password content type. obscureText marks it secret.
+                      keyboardType: TextInputType.text,
+                      autofillHints: const [AutofillHints.password],
+                      obscureText: true,
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration:
+                          const SpellCheckConfiguration.disabled(),
+                      onFieldSubmitted: (_) => _submit(),
+                      validator: (v) =>
+                          (v == null || v.isEmpty) ? 'Required' : null,
+                    ),
+                  ],
+                  if (_pendingMfa == null && _oidcProviders.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Or continue with',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    ..._oidcProviders.map((p) {
+                      final slug = (p['slug'] ?? '').toString();
+                      final name = (p['name'] ?? slug).toString();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: OutlinedButton(
+                          onPressed: _busy || slug.isEmpty
+                              ? null
+                              : () => _openOidc(slug),
+                          child: Text('Sign in with $name'),
+                        ),
+                      );
+                    }),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: _busy ? null : _submit,
+                    child: _busy
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            _pendingMfa != null
+                                ? 'Verify'
+                                : (widget.addingAccount
+                                      ? 'Add account'
+                                      : 'Sign in'),
+                          ),
                   ),
                 ],
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: _busy
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          _pendingMfa != null
-                              ? 'Verify'
-                              : (widget.addingAccount
-                                    ? 'Add account'
-                                    : 'Sign in'),
-                        ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

@@ -23,6 +23,8 @@ class NotificationService {
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static const digestNotificationId = 1;
+  static const reauthNotificationId = 2;
+  static const reauthPayload = 'reauth';
   static const _maxTaskNotifications = 60;
 
   final FlutterLocalNotificationsPlugin _plugin;
@@ -130,30 +132,43 @@ class NotificationService {
         importance: Importance.defaultImportance,
       ),
     );
+    await android.createNotificationChannel(
+      const AndroidNotificationChannel(
+        DootNotificationChannels.account,
+        DootNotificationChannels.accountName,
+        description: DootNotificationChannels.accountDescription,
+        importance: Importance.high,
+      ),
+    );
   }
 
   Future<bool> areNotificationsAuthorized() async {
-    if (kIsWeb) return false;
-    if (Platform.isAndroid) {
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      return await android?.areNotificationsEnabled() ?? false;
-    }
-    if (Platform.isIOS || Platform.isMacOS) {
-      final ios = _plugin
-          .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >();
-      final options = await ios?.checkPermissions();
-      if (options != null) {
-        return options.isEnabled;
+    try {
+      if (kIsWeb) return false;
+      if (Platform.isAndroid) {
+        final android = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        return await android?.areNotificationsEnabled() ?? false;
       }
-      final status = await Permission.notification.status;
-      return status.isGranted;
+      if (Platform.isIOS || Platform.isMacOS) {
+        final ios = _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >();
+        final options = await ios?.checkPermissions();
+        if (options != null) {
+          return options.isEnabled;
+        }
+        final status = await Permission.notification.status;
+        return status.isGranted;
+      }
+      return false;
+    } catch (_) {
+      // Missing plugin bindings in unit/widget tests.
+      return false;
     }
-    return false;
   }
 
   Future<bool> requestPermission() async {
@@ -373,6 +388,33 @@ class NotificationService {
         explicitDueTime: taskHasExplicitDueTime(task),
       ),
     );
+  }
+
+  /// Asks the user to sign in again after the saved API token disappeared.
+  Future<void> showReauthRequired() async {
+    try {
+      await initialize();
+      await _plugin.show(
+        id: reauthNotificationId,
+        title: 'Sign in to DootDoot',
+        body: 'This device no longer has the saved login. Sign in again to load your tasks.',
+        payload: reauthPayload,
+        notificationDetails: _details(
+          channelId: DootNotificationChannels.account,
+          channelName: DootNotificationChannels.accountName,
+          channelDescription: DootNotificationChannels.accountDescription,
+          importance: Importance.high,
+        ),
+      );
+    } catch (_) {
+      // Missing plugin bindings in unit/widget tests.
+    }
+  }
+
+  Future<void> cancelReauthRequired() async {
+    try {
+      await _plugin.cancel(id: reauthNotificationId);
+    } catch (_) {}
   }
 
   Future<void> showTaskDue({required String uid, required String title}) {

@@ -7,6 +7,7 @@ abstract final class DootNotificationChannels {
   static const dailyDigest = 'daily_digest';
   static const habits = 'habits';
   static const goals = 'goals';
+  static const account = 'account';
 
   static const taskDueName = 'Task due reminders';
   static const taskDueDescription =
@@ -23,4 +24,8 @@ abstract final class DootNotificationChannels {
   static const goalsName = 'Goal deadlines';
   static const goalsDescription =
       'Reminders when a goal target date is approaching.';
+
+  static const accountName = 'Account';
+  static const accountDescription =
+      'Prompts to sign in again when this device no longer has the saved login.';
 }

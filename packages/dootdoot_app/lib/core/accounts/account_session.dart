@@ -181,6 +181,7 @@ class AccountSessionService {
 
   Future<TududiClient?> clientFor(AccountProfile? profile) async {
     if (profile == null) return null;
+    if (!await _store.hasBearerToken(profile.id)) return null;
     final token = await _store.bearerTokenFor(profile.id);
     if (token == null || token.isEmpty) return null;
     return _factory.create(

@@ -177,6 +177,10 @@ void handleNotificationPayload(BuildContext context, String? payload) {
     context.go('/today');
     return;
   }
+  if (payload == 'reauth') {
+    context.go('/sign-in?reauth=1');
+    return;
+  }
   if (payload.startsWith('goal:')) {
     context.go('/more/goals');
   }

@@ -56,4 +56,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Flutter's embedding still ships androidx.core 1.13.1.
+    // WindowCompat.enableEdgeToEdge was added in 1.17.0.
+    implementation("androidx.core:core-ktx:1.20.0")
 }

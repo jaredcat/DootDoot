@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/notifications/notification_providers.dart';
 import '../../core/sync/background_sync.dart';
+import '../../core/widgets/shell_list_padding.dart';
 
 class NotificationsSettingsPage extends ConsumerWidget {
   const NotificationsSettingsPage({super.key});
@@ -31,6 +32,7 @@ class NotificationsSettingsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
       body: ListView(
+        padding: shellListPadding(context),
         children: [
           ListTile(
             title: const Text('Permission'),

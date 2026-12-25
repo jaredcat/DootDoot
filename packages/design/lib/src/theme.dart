@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
@@ -5,6 +6,29 @@ import 'radii.dart';
 import 'typography.dart';
 
 abstract final class DootTheme {
+  /// Light chrome: dark system-bar icons on a transparent bar.
+  static const SystemUiOverlayStyle lightOverlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarDividerColor: Colors.transparent,
+  );
+
+  /// Dark chrome: light system-bar icons on a transparent bar.
+  static const SystemUiOverlayStyle darkOverlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarDividerColor: Colors.transparent,
+  );
+
+  /// Brand-blue onboarding is always a dark field, even in light theme.
+  static const SystemUiOverlayStyle onBrandOverlay = darkOverlay;
+
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
       seedColor: DootColors.sea,
@@ -29,6 +53,7 @@ abstract final class DootTheme {
         scrolledUnderElevation: 0.5,
         centerTitle: false,
         titleTextStyle: text.titleLarge,
+        systemOverlayStyle: lightOverlay,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: DootColors.sea,
@@ -110,6 +135,7 @@ abstract final class DootTheme {
         scrolledUnderElevation: 0.5,
         centerTitle: false,
         titleTextStyle: text.titleLarge,
+        systemOverlayStyle: darkOverlay,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: DootColors.seaSoft,

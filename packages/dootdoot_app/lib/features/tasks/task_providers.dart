@@ -97,7 +97,9 @@ final tasksProvider = FutureProvider.family<List<TududiTask>, TaskListFilter>((
   filter,
 ) async {
   final client = await ref.watch(tududiClientProvider.future);
-  if (client == null) return const [];
+  if (client == null) {
+    throw TududiApiException(message: 'Not signed in');
+  }
 
   try {
     final List<TududiTask> tasks;
@@ -169,7 +171,9 @@ final tagsProvider = FutureProvider<List<TududiTag>>((ref) async {
 
 final projectsProvider = FutureProvider<List<TududiProject>>((ref) async {
   final client = await ref.watch(tududiClientProvider.future);
-  if (client == null) return const [];
+  if (client == null) {
+    throw TududiApiException(message: 'Not signed in');
+  }
   try {
     final projects = await client.listProjects();
     await _putList(ref, 'projects', projects.map((p) => p.toJson()).toList());
@@ -183,7 +187,9 @@ final projectsProvider = FutureProvider<List<TududiProject>>((ref) async {
 
 final areasProvider = FutureProvider<List<TududiArea>>((ref) async {
   final client = await ref.watch(tududiClientProvider.future);
-  if (client == null) return const [];
+  if (client == null) {
+    throw TududiApiException(message: 'Not signed in');
+  }
   try {
     final areas = await client.listAreas();
     await _putList(ref, 'areas', areas.map((a) => a.toJson()).toList());
@@ -197,7 +203,9 @@ final areasProvider = FutureProvider<List<TududiArea>>((ref) async {
 
 final notesProvider = FutureProvider<List<TududiNote>>((ref) async {
   final client = await ref.watch(tududiClientProvider.future);
-  if (client == null) return const [];
+  if (client == null) {
+    throw TududiApiException(message: 'Not signed in');
+  }
   try {
     final notes = await client.listNotes();
     await _putList(ref, 'notes', notes.map(_noteListCacheJson).toList());
@@ -211,7 +219,9 @@ final notesProvider = FutureProvider<List<TududiNote>>((ref) async {
 
 final goalsProvider = FutureProvider<List<TududiGoal>>((ref) async {
   final client = await ref.watch(tududiClientProvider.future);
-  if (client == null) return const [];
+  if (client == null) {
+    throw TududiApiException(message: 'Not signed in');
+  }
   try {
     final goals = await client.listGoals();
     await _putList(
@@ -241,7 +251,9 @@ final goalsProvider = FutureProvider<List<TududiGoal>>((ref) async {
 
 final habitsProvider = FutureProvider<List<TududiHabit>>((ref) async {
   final client = await ref.watch(tududiClientProvider.future);
-  if (client == null) return const [];
+  if (client == null) {
+    throw TududiApiException(message: 'Not signed in');
+  }
   try {
     final habits = await client.listHabits();
     await _putList(
