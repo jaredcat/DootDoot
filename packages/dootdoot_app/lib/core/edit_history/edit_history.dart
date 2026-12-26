@@ -9,10 +9,7 @@ import 'edit_sync_coalescer.dart';
 const _maxHistory = 50;
 
 class EditHistoryState {
-  const EditHistoryState({
-    this.past = const [],
-    this.future = const [],
-  });
+  const EditHistoryState({this.past = const [], this.future = const []});
 
   final List<EditCommand> past;
   final List<EditCommand> future;
@@ -31,8 +28,9 @@ class EditHistoryState {
   }
 }
 
-final editHistoryProvider =
-    NotifierProvider<EditHistory, EditHistoryState>(EditHistory.new);
+final editHistoryProvider = NotifierProvider<EditHistory, EditHistoryState>(
+  EditHistory.new,
+);
 
 class EditHistory extends Notifier<EditHistoryState> {
   @override
@@ -70,10 +68,7 @@ class EditHistory extends Notifier<EditHistoryState> {
     final past = [...state.past];
     final command = past.removeLast();
     command.applyLocalUndo(_overlay);
-    state = EditHistoryState(
-      past: past,
-      future: [...state.future, command],
-    );
+    state = EditHistoryState(past: past, future: [...state.future, command]);
     _coalescer.schedule(command.desiredAfterUndo);
     return command.label;
   }
@@ -84,10 +79,7 @@ class EditHistory extends Notifier<EditHistoryState> {
     final future = [...state.future];
     final command = future.removeLast();
     command.applyLocalRedo(_overlay);
-    state = EditHistoryState(
-      past: [...state.past, command],
-      future: future,
-    );
+    state = EditHistoryState(past: [...state.past, command], future: future);
     _coalescer.schedule(command.desiredAfterRedo);
     return command.label;
   }
@@ -134,5 +126,4 @@ class EditHistory extends Notifier<EditHistoryState> {
       future: List.of(state.future),
     );
   }
-
 }

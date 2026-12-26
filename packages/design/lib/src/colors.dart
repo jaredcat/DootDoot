@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 abstract final class DootColors {
   static const Color ink = Color(0xFF1A2438);
   static const Color inkMuted = Color(0xFF4A5568);
+
   /// Primary UI accent — same family as [brand], toned down for everyday chrome.
   static const Color sea = Color(0xFF2451C7);
+
   /// Lighter primary for dark surfaces.
   static const Color seaSoft = Color(0xFF7AA2FF);
+
   /// Full-strength brand blue (onboarding, mark backgrounds).
   static const Color brand = Color(0xFF1962F8);
   static const Color foam = Color(0xFFE8EEFA);

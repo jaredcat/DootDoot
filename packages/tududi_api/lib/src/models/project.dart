@@ -76,8 +76,11 @@ class TududiProject extends Equatable {
       uid: json['uid']?.toString(),
       description: json['description']?.toString(),
       areaId: _asIntOrNull(json['area_id']),
-      areaUid: json['area_uid']?.toString() ??
-          (json['Area'] is Map ? (json['Area'] as Map)['uid']?.toString() : null),
+      areaUid:
+          json['area_uid']?.toString() ??
+          (json['Area'] is Map
+              ? (json['Area'] as Map)['uid']?.toString()
+              : null),
       state: json['state']?.toString() ?? json['status']?.toString(),
       priority: json['priority']?.toString(),
       dueDate: json['due_date']?.toString(),
@@ -87,22 +90,31 @@ class TududiProject extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        if (uid != null) 'uid': uid,
-        if (description != null) 'description': description,
-        if (areaId != null) 'area_id': areaId,
-        if (areaUid != null) 'area_uid': areaUid,
-        if (state != null) 'state': state,
-        if (priority != null) 'priority': priority,
-        if (dueDate != null) 'due_date': dueDate,
-        'tags': tags.map((t) => t.toJson()).toList(),
-        'pin_to_sidebar': pinToSidebar,
-      };
+    'id': id,
+    'name': name,
+    if (uid != null) 'uid': uid,
+    if (description != null) 'description': description,
+    if (areaId != null) 'area_id': areaId,
+    if (areaUid != null) 'area_uid': areaUid,
+    if (state != null) 'state': state,
+    if (priority != null) 'priority': priority,
+    if (dueDate != null) 'due_date': dueDate,
+    'tags': tags.map((t) => t.toJson()).toList(),
+    'pin_to_sidebar': pinToSidebar,
+  };
 
   @override
-  List<Object?> get props =>
-      [id, name, uid, description, areaId, areaUid, state, priority, dueDate];
+  List<Object?> get props => [
+    id,
+    name,
+    uid,
+    description,
+    areaId,
+    areaUid,
+    state,
+    priority,
+    dueDate,
+  ];
 }
 
 List<TududiTag> _parseTags(Object? raw) {

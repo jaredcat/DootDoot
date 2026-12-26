@@ -1,11 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 class TududiTag extends Equatable {
-  const TududiTag({
-    required this.id,
-    required this.name,
-    this.uid,
-  });
+  const TududiTag({required this.id, required this.name, this.uid});
 
   final int id;
   final String name;
@@ -20,10 +16,10 @@ class TududiTag extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        if (uid != null) 'uid': uid,
-      };
+    'id': id,
+    'name': name,
+    if (uid != null) 'uid': uid,
+  };
 
   @override
   List<Object?> get props => [id, name, uid];

@@ -2,11 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
 
 jobs:
-  analyze-test:
+  analyze-format-test:
+    name: Analyze, format, test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -17,6 +18,10 @@ jobs:
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Format
+        run: |
+          dart format --output=none --set-exit-if-changed \
+            $(git ls-files '*.dart')
       - name: Analyze
         run: |
           dart analyze --fatal-infos packages/tududi_api

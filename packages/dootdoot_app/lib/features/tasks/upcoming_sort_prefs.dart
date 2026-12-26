@@ -37,18 +37,15 @@ class UpcomingSortPrefsStore {
   Future<void> save(String accountId, UpcomingSort value) {
     return _prefs.setString(
       _key(accountId),
-      jsonEncode({
-        'field': value.field.name,
-        'ascending': value.ascending,
-      }),
+      jsonEncode({'field': value.field.name, 'ascending': value.ascending}),
     );
   }
 }
 
 final upcomingSortProvider =
     NotifierProvider<UpcomingSortNotifier, UpcomingSort>(
-  UpcomingSortNotifier.new,
-);
+      UpcomingSortNotifier.new,
+    );
 
 class UpcomingSortNotifier extends Notifier<UpcomingSort> {
   @override
@@ -61,8 +58,7 @@ class UpcomingSortNotifier extends Notifier<UpcomingSort> {
   Future<void> update(UpcomingSort value) async {
     state = value;
     final accountId = ref.read(activeAccountIdProvider) ?? 'default';
-    await UpcomingSortPrefsStore(
-      ref.read(sharedPreferencesProvider),
-    ).save(accountId, value);
+    await UpcomingSortPrefsStore(ref.read(sharedPreferencesProvider))
+        .save(accountId, value);
   }
 }

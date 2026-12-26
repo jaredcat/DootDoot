@@ -95,11 +95,11 @@ class NavPin {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'kind': kind.name,
-        'label': label,
-        if (entityUid != null) 'entityUid': entityUid,
-      };
+    'id': id,
+    'kind': kind.name,
+    'label': label,
+    if (entityUid != null) 'entityUid': entityUid,
+  };
 
   factory NavPin.fromJson(Map<String, dynamic> json) {
     final kindName = json['kind'] as String? ?? 'today';
@@ -126,10 +126,10 @@ class NavPin {
 
   /// Default pins matching the free bottom bar (without More).
   static List<NavPin> defaults() => const [
-        NavPin(id: 'today', kind: NavPinKind.today, label: 'Today'),
-        NavPin(id: 'upcoming', kind: NavPinKind.upcoming, label: 'Upcoming'),
-        NavPin(id: 'inbox', kind: NavPinKind.inbox, label: 'Inbox'),
-      ];
+    NavPin(id: 'today', kind: NavPinKind.today, label: 'Today'),
+    NavPin(id: 'upcoming', kind: NavPinKind.upcoming, label: 'Upcoming'),
+    NavPin(id: 'inbox', kind: NavPinKind.inbox, label: 'Inbox'),
+  ];
 
   static const maxPins = 5;
 }

@@ -8,7 +8,7 @@ part 'app_database.g.dart';
 @DriftDatabase(tables: [CachedEntities, OutboxOps, IdMaps])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'dootdoot_offline'));
+    : super(executor ?? driftDatabase(name: 'dootdoot_offline'));
 
   @override
   int get schemaVersion => 1;
@@ -65,8 +65,7 @@ class AppDatabase extends _$AppDatabase {
   Future<List<OutboxOp>> pendingOutbox(String accountId) {
     return (select(outboxOps)
           ..where(
-            (t) =>
-                t.accountId.equals(accountId) & t.status.equals('pending'),
+            (t) => t.accountId.equals(accountId) & t.status.equals('pending'),
           )
           ..orderBy([(t) => OrderingTerm.asc(t.id)]))
         .get();
@@ -75,8 +74,7 @@ class AppDatabase extends _$AppDatabase {
   Future<List<OutboxOp>> conflictOutbox(String accountId) {
     return (select(outboxOps)
           ..where(
-            (t) =>
-                t.accountId.equals(accountId) & t.status.equals('conflict'),
+            (t) => t.accountId.equals(accountId) & t.status.equals('conflict'),
           )
           ..orderBy([(t) => OrderingTerm.asc(t.id)]))
         .get();
@@ -134,16 +132,19 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<String?> serverUidFor(String accountId, String localUid) async {
-    final row = await (select(idMaps)..where(
-          (t) => t.accountId.equals(accountId) & t.localUid.equals(localUid),
-        ))
-        .getSingleOrNull();
+    final row =
+        await (select(idMaps)..where(
+              (t) =>
+                  t.accountId.equals(accountId) & t.localUid.equals(localUid),
+            ))
+            .getSingleOrNull();
     return row?.serverUid;
   }
 
   Future<void> clearAccount(String accountId) async {
-    await (delete(cachedEntities)..where((t) => t.accountId.equals(accountId)))
-        .go();
+    await (delete(
+      cachedEntities,
+    )..where((t) => t.accountId.equals(accountId))).go();
     await (delete(outboxOps)..where((t) => t.accountId.equals(accountId))).go();
     await (delete(idMaps)..where((t) => t.accountId.equals(accountId))).go();
   }

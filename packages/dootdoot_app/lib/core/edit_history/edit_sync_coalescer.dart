@@ -145,11 +145,9 @@ class EditSyncCoalescer extends Notifier<int> {
           final created = result.value;
           final newUid = created.uid;
           if (newUid != null && newUid != uid) {
-            ref.read(editHistoryProvider.notifier).remapTaskUid(
-                  desired.coalesceKey,
-                  uid,
-                  created,
-                );
+            ref
+                .read(editHistoryProvider.notifier)
+                .remapTaskUid(desired.coalesceKey, uid, created);
             _invalidateTaskLists(ref);
             return TaskPresentState(
               coalesceKey: desired.coalesceKey,
@@ -194,11 +192,9 @@ class EditSyncCoalescer extends Notifier<int> {
           final created = result.value;
           final newUid = created.uid;
           if (newUid != null && newUid != uid) {
-            ref.read(editHistoryProvider.notifier).remapNoteUid(
-                  desired.coalesceKey,
-                  uid,
-                  created,
-                );
+            ref
+                .read(editHistoryProvider.notifier)
+                .remapNoteUid(desired.coalesceKey, uid, created);
           }
           ref.invalidate(notesProvider);
           return NotePresentState(
@@ -244,5 +240,6 @@ bool _isStatusOnlyChange(TududiTask from, TududiTask to) {
 }
 
 /// Default 1s debounce. Tests may override with [editSyncCoalescerProvider].
-final editSyncCoalescerProvider =
-    NotifierProvider<EditSyncCoalescer, int>(EditSyncCoalescer.new);
+final editSyncCoalescerProvider = NotifierProvider<EditSyncCoalescer, int>(
+  EditSyncCoalescer.new,
+);

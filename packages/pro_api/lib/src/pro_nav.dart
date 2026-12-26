@@ -25,11 +25,7 @@ abstract final class ProDestinations {
       title: 'Calendar',
       route: '/more/calendar',
     ),
-    ProNavDestination(
-      icon: Symbols.flag,
-      title: 'Goals',
-      route: '/more/goals',
-    ),
+    ProNavDestination(icon: Symbols.flag, title: 'Goals', route: '/more/goals'),
     ProNavDestination(
       icon: Symbols.loop,
       title: 'Habits',
@@ -45,10 +41,7 @@ abstract final class ProDestinations {
 
 /// Child route under `/more` contributed by a Pro build.
 class ProMoreRoute {
-  const ProMoreRoute({
-    required this.path,
-    required this.builder,
-  });
+  const ProMoreRoute({required this.path, required this.builder});
 
   /// Relative path, e.g. `calendar`.
   final String path;

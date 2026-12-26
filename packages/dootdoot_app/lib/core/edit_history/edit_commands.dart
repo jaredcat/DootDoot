@@ -22,9 +22,9 @@ abstract class EditCommand {
 
 class TaskCreateCommand extends EditCommand {
   TaskCreateCommand(TududiTask task)
-      : assert(task.uid != null && task.uid!.isNotEmpty),
-        _historyId = const Uuid().v4(),
-        _task = task;
+    : assert(task.uid != null && task.uid!.isNotEmpty),
+      _historyId = const Uuid().v4(),
+      _task = task;
 
   final String _historyId;
   TududiTask _task;
@@ -50,16 +50,12 @@ class TaskCreateCommand extends EditCommand {
   }
 
   @override
-  EditDesiredState get desiredAfterUndo => TaskAbsentState(
-        coalesceKey: coalesceKey,
-        uid: uid,
-      );
+  EditDesiredState get desiredAfterUndo =>
+      TaskAbsentState(coalesceKey: coalesceKey, uid: uid);
 
   @override
-  EditDesiredState get desiredAfterRedo => TaskPresentState(
-        coalesceKey: coalesceKey,
-        task: _task,
-      );
+  EditDesiredState get desiredAfterRedo =>
+      TaskPresentState(coalesceKey: coalesceKey, task: _task);
 
   @override
   void remapUid(String oldUid, TududiTask newTask) {
@@ -70,12 +66,9 @@ class TaskCreateCommand extends EditCommand {
 }
 
 class TaskUpdateCommand extends EditCommand {
-  TaskUpdateCommand({
-    required this.before,
-    required this.after,
-    String? label,
-  })  : assert(before.uid != null && before.uid == after.uid),
-        _label = label ?? _defaultLabel(before, after);
+  TaskUpdateCommand({required this.before, required this.after, String? label})
+    : assert(before.uid != null && before.uid == after.uid),
+      _label = label ?? _defaultLabel(before, after);
 
   final TududiTask before;
   final TududiTask after;
@@ -113,23 +106,19 @@ class TaskUpdateCommand extends EditCommand {
   }
 
   @override
-  EditDesiredState get desiredAfterUndo => TaskPresentState(
-        coalesceKey: coalesceKey,
-        task: before,
-      );
+  EditDesiredState get desiredAfterUndo =>
+      TaskPresentState(coalesceKey: coalesceKey, task: before);
 
   @override
-  EditDesiredState get desiredAfterRedo => TaskPresentState(
-        coalesceKey: coalesceKey,
-        task: after,
-      );
+  EditDesiredState get desiredAfterRedo =>
+      TaskPresentState(coalesceKey: coalesceKey, task: after);
 }
 
 class TaskDeleteCommand extends EditCommand {
   TaskDeleteCommand(TududiTask task)
-      : assert(task.uid != null && task.uid!.isNotEmpty),
-        _historyId = const Uuid().v4(),
-        _task = task;
+    : assert(task.uid != null && task.uid!.isNotEmpty),
+      _historyId = const Uuid().v4(),
+      _task = task;
 
   final String _historyId;
   TududiTask _task;
@@ -155,16 +144,12 @@ class TaskDeleteCommand extends EditCommand {
   }
 
   @override
-  EditDesiredState get desiredAfterUndo => TaskPresentState(
-        coalesceKey: coalesceKey,
-        task: _task,
-      );
+  EditDesiredState get desiredAfterUndo =>
+      TaskPresentState(coalesceKey: coalesceKey, task: _task);
 
   @override
-  EditDesiredState get desiredAfterRedo => TaskAbsentState(
-        coalesceKey: coalesceKey,
-        uid: uid,
-      );
+  EditDesiredState get desiredAfterRedo =>
+      TaskAbsentState(coalesceKey: coalesceKey, uid: uid);
 
   @override
   void remapUid(String oldUid, TududiTask newTask) {
@@ -176,9 +161,9 @@ class TaskDeleteCommand extends EditCommand {
 
 class NoteCreateCommand extends EditCommand {
   NoteCreateCommand(TududiNote note)
-      : assert(note.uid != null && note.uid!.isNotEmpty),
-        _historyId = const Uuid().v4(),
-        _note = note;
+    : assert(note.uid != null && note.uid!.isNotEmpty),
+      _historyId = const Uuid().v4(),
+      _note = note;
 
   final String _historyId;
   TududiNote _note;
@@ -204,16 +189,12 @@ class NoteCreateCommand extends EditCommand {
   }
 
   @override
-  EditDesiredState get desiredAfterUndo => NoteAbsentState(
-        coalesceKey: coalesceKey,
-        uid: uid,
-      );
+  EditDesiredState get desiredAfterUndo =>
+      NoteAbsentState(coalesceKey: coalesceKey, uid: uid);
 
   @override
-  EditDesiredState get desiredAfterRedo => NotePresentState(
-        coalesceKey: coalesceKey,
-        note: _note,
-      );
+  EditDesiredState get desiredAfterRedo =>
+      NotePresentState(coalesceKey: coalesceKey, note: _note);
 
   @override
   void remapNoteUid(String oldUid, TududiNote newNote) {
@@ -224,10 +205,8 @@ class NoteCreateCommand extends EditCommand {
 }
 
 class NoteUpdateCommand extends EditCommand {
-  NoteUpdateCommand({
-    required this.before,
-    required this.after,
-  }) : assert(before.uid != null && before.uid == after.uid);
+  NoteUpdateCommand({required this.before, required this.after})
+    : assert(before.uid != null && before.uid == after.uid);
 
   final TududiNote before;
   final TududiNote after;
@@ -249,23 +228,19 @@ class NoteUpdateCommand extends EditCommand {
   }
 
   @override
-  EditDesiredState get desiredAfterUndo => NotePresentState(
-        coalesceKey: coalesceKey,
-        note: before,
-      );
+  EditDesiredState get desiredAfterUndo =>
+      NotePresentState(coalesceKey: coalesceKey, note: before);
 
   @override
-  EditDesiredState get desiredAfterRedo => NotePresentState(
-        coalesceKey: coalesceKey,
-        note: after,
-      );
+  EditDesiredState get desiredAfterRedo =>
+      NotePresentState(coalesceKey: coalesceKey, note: after);
 }
 
 class NoteDeleteCommand extends EditCommand {
   NoteDeleteCommand(TududiNote note)
-      : assert(note.uid != null && note.uid!.isNotEmpty),
-        _historyId = const Uuid().v4(),
-        _note = note;
+    : assert(note.uid != null && note.uid!.isNotEmpty),
+      _historyId = const Uuid().v4(),
+      _note = note;
 
   final String _historyId;
   TududiNote _note;
@@ -291,16 +266,12 @@ class NoteDeleteCommand extends EditCommand {
   }
 
   @override
-  EditDesiredState get desiredAfterUndo => NotePresentState(
-        coalesceKey: coalesceKey,
-        note: _note,
-      );
+  EditDesiredState get desiredAfterUndo =>
+      NotePresentState(coalesceKey: coalesceKey, note: _note);
 
   @override
-  EditDesiredState get desiredAfterRedo => NoteAbsentState(
-        coalesceKey: coalesceKey,
-        uid: uid,
-      );
+  EditDesiredState get desiredAfterRedo =>
+      NoteAbsentState(coalesceKey: coalesceKey, uid: uid);
 
   @override
   void remapNoteUid(String oldUid, TududiNote newNote) {

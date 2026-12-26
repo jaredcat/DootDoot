@@ -2,10 +2,7 @@ import 'package:dio/dio.dart';
 
 /// Supplies Bearer token and/or CSRF header for mutating session requests.
 class TududiAuthInterceptor extends Interceptor {
-  TududiAuthInterceptor({
-    this.getBearerToken,
-    this.getCsrfToken,
-  });
+  TududiAuthInterceptor({this.getBearerToken, this.getCsrfToken});
 
   final Future<String?> Function()? getBearerToken;
   final Future<String?> Function()? getCsrfToken;

@@ -10,10 +10,7 @@ sealed class EditDesiredState {
 }
 
 class TaskPresentState extends EditDesiredState {
-  const TaskPresentState({
-    required super.coalesceKey,
-    required this.task,
-  });
+  const TaskPresentState({required super.coalesceKey, required this.task});
 
   final TududiTask task;
 
@@ -28,10 +25,7 @@ class TaskPresentState extends EditDesiredState {
 }
 
 class TaskAbsentState extends EditDesiredState {
-  const TaskAbsentState({
-    required super.coalesceKey,
-    required this.uid,
-  });
+  const TaskAbsentState({required super.coalesceKey, required this.uid});
 
   final String uid;
 
@@ -44,10 +38,7 @@ class TaskAbsentState extends EditDesiredState {
 }
 
 class NotePresentState extends EditDesiredState {
-  const NotePresentState({
-    required super.coalesceKey,
-    required this.note,
-  });
+  const NotePresentState({required super.coalesceKey, required this.note});
 
   final TududiNote note;
 
@@ -62,10 +53,7 @@ class NotePresentState extends EditDesiredState {
 }
 
 class NoteAbsentState extends EditDesiredState {
-  const NoteAbsentState({
-    required super.coalesceKey,
-    required this.uid,
-  });
+  const NoteAbsentState({required super.coalesceKey, required this.uid});
 
   final String uid;
 

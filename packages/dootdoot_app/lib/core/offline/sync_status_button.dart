@@ -26,13 +26,13 @@ class SyncStatusButton extends ConsumerWidget {
     final icon = status.conflictCount > 0
         ? Symbols.warning_amber
         : status.offline
-            ? Symbols.cloud_off
-            : Symbols.cloud_upload;
+        ? Symbols.cloud_off
+        : Symbols.cloud_upload;
     final tooltip = status.conflictCount > 0
         ? '${status.conflictCount} sync conflict(s)'
         : status.offline
-            ? 'Offline'
-            : '${status.pendingCount} change(s) waiting to sync';
+        ? 'Offline'
+        : '${status.pendingCount} change(s) waiting to sync';
 
     return IconButton(
       tooltip: tooltip,
@@ -78,13 +78,13 @@ class SyncStatusButton extends ConsumerWidget {
                 Text(
                   status.offline
                       ? 'You appear to be offline. Changes are saved on this '
-                          'device and will sync when you are back online.'
+                            'device and will sync when you are back online.'
                       : status.conflictCount > 0
-                          ? 'Some changes conflict with the server. Choose which '
-                              'version to keep.'
-                          : status.pendingCount > 0
-                              ? '${status.pendingCount} change(s) waiting to sync.'
-                              : 'Everything is synced.',
+                      ? 'Some changes conflict with the server. Choose which '
+                            'version to keep.'
+                      : status.pendingCount > 0
+                      ? '${status.pendingCount} change(s) waiting to sync.'
+                      : 'Everything is synced.',
                 ),
                 if (conflicts.isNotEmpty) ...[
                   const SizedBox(height: 16),
@@ -119,7 +119,9 @@ class SyncStatusButton extends ConsumerWidget {
                 FilledButton(
                   onPressed: () async {
                     await ref.read(offlineWriteCoordinatorProvider).drain();
-                    await ref.read(syncStatusProvider.notifier).refreshPending();
+                    await ref
+                        .read(syncStatusProvider.notifier)
+                        .refreshPending();
                     if (sheetContext.mounted) Navigator.pop(sheetContext);
                   },
                   child: const Text('Retry sync'),
@@ -164,11 +166,13 @@ Future<void> showConflictDialog(
     }
   }
 
-  final localSummary = body['name']?.toString() ??
+  final localSummary =
+      body['name']?.toString() ??
       body['title']?.toString() ??
       op['uid']?.toString() ??
       'Your version';
-  final serverSummary = server?['name']?.toString() ??
+  final serverSummary =
+      server?['name']?.toString() ??
       server?['title']?.toString() ??
       'Server version';
 

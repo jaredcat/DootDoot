@@ -23,11 +23,11 @@ class TududiArea extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        if (uid != null) 'uid': uid,
-        if (description != null) 'description': description,
-      };
+    'id': id,
+    'name': name,
+    if (uid != null) 'uid': uid,
+    if (description != null) 'description': description,
+  };
 
   @override
   List<Object?> get props => [id, name, uid, description];

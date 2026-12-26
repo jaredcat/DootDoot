@@ -32,7 +32,10 @@ void main() {
   group('recurrenceLabel', () {
     test('returns null when not recurring', () {
       expect(recurrenceLabel(task()), isNull);
-      expect(recurrenceLabel(task(recurrenceType: RecurrenceType.none)), isNull);
+      expect(
+        recurrenceLabel(task(recurrenceType: RecurrenceType.none)),
+        isNull,
+      );
     });
 
     test('formats daily', () {
@@ -73,10 +76,7 @@ void main() {
     test('formats monthly variants', () {
       expect(
         recurrenceLabel(
-          task(
-            recurrenceType: RecurrenceType.monthly,
-            recurrenceMonthDay: 15,
-          ),
+          task(recurrenceType: RecurrenceType.monthly, recurrenceMonthDay: 15),
         ),
         'Every month on the 15th',
       );
@@ -99,10 +99,7 @@ void main() {
     test('notes completion-based scheduling', () {
       expect(
         recurrenceLabel(
-          task(
-            recurrenceType: RecurrenceType.monthly,
-            completionBased: true,
-          ),
+          task(recurrenceType: RecurrenceType.monthly, completionBased: true),
         ),
         'Every month from completion',
       );
@@ -122,10 +119,7 @@ void main() {
   group('isTaskOverdue', () {
     test('true when open and due before today', () {
       expect(
-        isTaskOverdue(
-          task(dueDate: '2020-01-01'),
-          DateTime(2026, 11, 8),
-        ),
+        isTaskOverdue(task(dueDate: '2020-01-01'), DateTime(2026, 11, 8)),
         isTrue,
       );
     });
@@ -139,10 +133,7 @@ void main() {
         isFalse,
       );
       expect(
-        isTaskOverdue(
-          task(dueDate: '2026-11-08'),
-          DateTime(2026, 11, 8),
-        ),
+        isTaskOverdue(task(dueDate: '2026-11-08'), DateTime(2026, 11, 8)),
         isFalse,
       );
     });
@@ -168,10 +159,7 @@ void main() {
         'Completed',
       );
       expect(
-        snackMessageForTaskComplete(
-          requestedDone: false,
-          after: task(),
-        ),
+        snackMessageForTaskComplete(requestedDone: false, after: task()),
         'Marked incomplete',
       );
     });

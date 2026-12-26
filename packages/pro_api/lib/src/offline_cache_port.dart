@@ -15,10 +15,7 @@ abstract class OfflineCachePort {
   Future<List<Map<String, dynamic>>> pendingWrites(String accountId);
 
   /// Replace the entire pending write queue (used after a partial drain).
-  Future<void> replaceQueue(
-    String accountId,
-    List<Map<String, dynamic>> ops,
-  );
+  Future<void> replaceQueue(String accountId, List<Map<String, dynamic>> ops);
 
   /// Pending + conflict outbox count (for status indicator).
   Future<int> pendingCount(String accountId) async {
@@ -40,10 +37,7 @@ class NoOpOfflineCache implements OfflineCachePort {
   Future<void> clearAccount(String accountId) async {}
 
   @override
-  Future<void> enqueueWrite(
-    String accountId,
-    Map<String, dynamic> op,
-  ) async {}
+  Future<void> enqueueWrite(String accountId, Map<String, dynamic> op) async {}
 
   @override
   Future<List<Map<String, dynamic>>> pendingWrites(String accountId) async =>
@@ -69,11 +63,7 @@ class PrefsOfflineCache implements OfflineCachePort {
       'dootdoot.offline.$accountId.$bucket';
 
   @override
-  Future<void> putJson(
-    String accountId,
-    String bucket,
-    Object data,
-  ) async {
+  Future<void> putJson(String accountId, String bucket, Object data) async {
     await _prefs.setString(_key(accountId, bucket), jsonEncode(data));
   }
 
@@ -93,10 +83,7 @@ class PrefsOfflineCache implements OfflineCachePort {
   }
 
   @override
-  Future<void> enqueueWrite(
-    String accountId,
-    Map<String, dynamic> op,
-  ) async {
+  Future<void> enqueueWrite(String accountId, Map<String, dynamic> op) async {
     final existing = await getJson(accountId, 'queue');
     final list = existing is List
         ? existing.map((e) => Map<String, dynamic>.from(e as Map)).toList()

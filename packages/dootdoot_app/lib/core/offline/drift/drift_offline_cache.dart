@@ -23,7 +23,9 @@ class DriftOfflineCache implements OfflineCachePort {
     _migrated = true;
     final prefs = this.prefs;
     if (prefs == null) return;
-    final keys = prefs.getKeys().where((k) => k.startsWith('dootdoot.offline.'));
+    final keys = prefs.getKeys().where(
+      (k) => k.startsWith('dootdoot.offline.'),
+    );
     for (final key in keys) {
       final parts = key.split('.');
       // dootdoot.offline.{accountId}.{bucket}
@@ -46,9 +48,7 @@ class DriftOfflineCache implements OfflineCachePort {
                   op['uid']?.toString() ?? op['localUid']?.toString(),
                 ),
                 payloadJson: jsonEncode(op),
-                clientId: (op['clientId'] ??
-                        op['enqueuedAt'] ??
-                        'migrated')
+                clientId: (op['clientId'] ?? op['enqueuedAt'] ?? 'migrated')
                     .toString(),
                 baseJson: Value(
                   op['base'] != null ? jsonEncode(op['base']) : null,
@@ -86,7 +86,8 @@ class DriftOfflineCache implements OfflineCachePort {
           entityType: 'task',
           uid: uid,
           payloadJson: jsonEncode(map),
-          updatedAt: map['updated_at']?.toString() ?? map['completed_at']?.toString(),
+          updatedAt:
+              map['updated_at']?.toString() ?? map['completed_at']?.toString(),
         );
       }
     }
@@ -119,7 +120,9 @@ class DriftOfflineCache implements OfflineCachePort {
     }
     if ((bucket == 'projects' || bucket == 'areas' || bucket == 'goals') &&
         data is List) {
-      final type = bucket.endsWith('s') ? bucket.substring(0, bucket.length - 1) : bucket;
+      final type = bucket.endsWith('s')
+          ? bucket.substring(0, bucket.length - 1)
+          : bucket;
       for (final item in data.whereType<Map>()) {
         final map = Map<String, dynamic>.from(item);
         final uid = map['uid']?.toString() ?? map['id']?.toString();
@@ -149,10 +152,7 @@ class DriftOfflineCache implements OfflineCachePort {
   }
 
   @override
-  Future<void> enqueueWrite(
-    String accountId,
-    Map<String, dynamic> op,
-  ) async {
+  Future<void> enqueueWrite(String accountId, Map<String, dynamic> op) async {
     await ensureMigrated();
     final entity = (op['entity'] ?? 'task').toString();
     await db.enqueueOutbox(
@@ -162,9 +162,12 @@ class DriftOfflineCache implements OfflineCachePort {
         op: (op['op'] ?? 'update').toString(),
         entityUid: Value(op['uid']?.toString() ?? op['localUid']?.toString()),
         payloadJson: jsonEncode(op),
-        clientId: (op['clientId'] ?? DateTime.now().toIso8601String()).toString(),
+        clientId: (op['clientId'] ?? DateTime.now().toIso8601String())
+            .toString(),
         baseJson: Value(
-          op['base'] != null ? jsonEncode(op['base']) : op['baseJson']?.toString(),
+          op['base'] != null
+              ? jsonEncode(op['base'])
+              : op['baseJson']?.toString(),
         ),
         baseUpdatedAt: Value(op['baseUpdatedAt']?.toString()),
       ),
@@ -195,7 +198,9 @@ class DriftOfflineCache implements OfflineCachePort {
     return db.outboxPendingCount(accountId);
   }
 
-  Future<List<Map<String, dynamic>>> conflictWritesAsync(String accountId) async {
+  Future<List<Map<String, dynamic>>> conflictWritesAsync(
+    String accountId,
+  ) async {
     await ensureMigrated();
     final rows = await db.conflictOutbox(accountId);
     return [
