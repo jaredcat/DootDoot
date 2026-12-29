@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:tududi_api/tududi_api.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/deeplink/copy_doot_link.dart';
+import '../../core/deeplink/doot_link.dart';
 import '../../core/feedback/completion_sound.dart';
 import '../../core/edit_history/edit_commands.dart';
 import '../../core/edit_history/edit_history.dart';
@@ -602,6 +604,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
       appBar: AppBar(
         title: const Text('Task'),
         actions: [
+          CopyDootLinkButton(kind: DootLinkKind.task, uid: widget.uid),
           async.maybeWhen(
             data: (task) => PopupMenuButton<String>(
               onSelected: (value) {

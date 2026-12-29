@@ -18,6 +18,7 @@ class SignInPage extends ConsumerStatefulWidget {
     required this.kind,
     this.addingAccount = false,
     this.reauth = false,
+    this.initialBaseUrl,
   });
 
   /// `cloud` or `self`
@@ -26,6 +27,9 @@ class SignInPage extends ConsumerStatefulWidget {
 
   /// Re-enter credentials for an account whose saved token is gone.
   final bool reauth;
+
+  /// Prefill the server URL from a deep link (`host` query).
+  final String? initialBaseUrl;
 
   @override
   ConsumerState<SignInPage> createState() => _SignInPageState();
@@ -63,6 +67,16 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     _urlController = TextEditingController(
       text: _isCloud ? TududiUrls.cloud : 'https://',
     );
+    final initialUrl = widget.initialBaseUrl?.trim();
+    if (initialUrl != null && initialUrl.isNotEmpty) {
+      try {
+        final normalized = TududiUrls.normalizeBaseUrl(initialUrl);
+        _kind = TududiUrls.isCloud(normalized) ? 'cloud' : 'self';
+        _urlController.text = normalized;
+      } catch (_) {
+        _urlController.text = initialUrl;
+      }
+    }
     if (widget.reauth) {
       final account = ref.read(activeAccountProvider);
       if (account != null) {

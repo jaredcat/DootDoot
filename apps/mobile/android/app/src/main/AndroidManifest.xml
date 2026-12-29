@@ -29,6 +29,34 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="dootdoot.dev" android:pathPrefix="/task/" />
+                <data android:scheme="https" android:host="dootdoot.dev" android:pathPrefix="/notes/" />
+                <data android:scheme="https" android:host="dootdoot.dev" android:pathPrefix="/project/" />
+                <data android:scheme="https" android:host="dootdoot.dev" android:pathPrefix="/area/" />
+            </intent-filter>
+            <!-- Unverified: Cloud does not host assetlinks.json. Users can still
+                 enable app.tududi.com under App info → Open by default. Keep this
+                 off the autoVerify filter so a failed Cloud check cannot un-verify
+                 dootdoot.dev. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.tududi.com" android:pathPrefix="/task/" />
+                <data android:scheme="https" android:host="app.tududi.com" android:pathPrefix="/notes/" />
+                <data android:scheme="https" android:host="app.tududi.com" android:pathPrefix="/project/" />
+                <data android:scheme="https" android:host="app.tududi.com" android:pathPrefix="/area/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dootdoot" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

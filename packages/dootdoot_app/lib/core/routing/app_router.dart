@@ -21,6 +21,9 @@ import '../../features/settings/notifications_settings_page.dart';
 import '../../features/settings/today_settings_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../../features/tasks/task_detail_page.dart';
+import '../deeplink/doot_link.dart';
+import '../deeplink/pending_doot_link.dart';
+import '../deeplink/resolve_doot_link.dart';
 import '../notifications/notification_bootstrap.dart';
 import '../providers.dart';
 
@@ -43,19 +46,19 @@ List<RouteBase> _moreChildRoutes(List<ProMoreRoute> proRoutes) => [
   GoRoute(
     path: 'projects/:uid',
     builder: (context, state) =>
-        ProjectDetailPage(uid: state.pathParameters['uid']!),
+        ProjectDetailPage(uid: stripDootUid(state.pathParameters['uid']!)),
   ),
   GoRoute(path: 'areas', builder: (context, state) => const AreasPage()),
   GoRoute(
     path: 'areas/:uid',
     builder: (context, state) =>
-        AreaDetailPage(uid: state.pathParameters['uid']!),
+        AreaDetailPage(uid: stripDootUid(state.pathParameters['uid']!)),
   ),
   GoRoute(path: 'notes', builder: (context, state) => const NotesPage()),
   GoRoute(
     path: 'notes/:uid',
     builder: (context, state) =>
-        NoteEditorPage(uid: state.pathParameters['uid']),
+        NoteEditorPage(uid: stripDootUid(state.pathParameters['uid']!)),
   ),
   GoRoute(
     path: 'search',
@@ -106,7 +109,11 @@ StatefulShellBranch _moreBranch(List<ProMoreRoute> proRoutes) {
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final accounts = ref.watch(accountsProvider);
+  // Recreate only when the user signs in or out. Account switches must not
+  // dispose GoRouter mid-navigation (deep links switch accounts).
+  final hasAccounts = ref.watch(
+    accountsProvider.select((accounts) => accounts.isNotEmpty),
+  );
   // Only the unlock bool — pin edits must not recreate the router (that would
   // reset the stack and kick the user out of Settings → Navigation).
   final isPro = ref.watch(proControllerProvider);
@@ -116,7 +123,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   // Custom mode keeps a stable 5 slot branches + More so pin edits update the
   // bar without recreating GoRouter. Only unlock/lock rebuilds the tree.
-  final initialLocation = accounts.isEmpty
+  final initialLocation = !hasAccounts
       ? '/onboarding'
       : useCustom
       ? '/nav/0'
@@ -173,6 +180,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: initialLocation,
     refreshListenable: ref.watch(sessionAuthRefreshProvider),
     redirect: (context, state) async {
+      final incoming = tryParseDootLink(state.uri);
+      if (incoming != null) {
+        await ref.read(pendingDootLinkProvider.notifier).save(incoming);
+      }
+      final pending = incoming ?? ref.read(pendingDootLinkProvider);
+
       final auth = await ref.read(sessionAuthProvider.future);
       final path = state.uri.path;
       final adding = state.uri.queryParameters['add'] == '1';
@@ -180,9 +193,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final onSignIn = path == '/sign-in';
       final onOnboarding = path == '/onboarding';
 
+      if (pending != null) {
+        final pendingRedirect = await resolvePendingDootLink(
+          ref: ref,
+          link: pending,
+          auth: auth,
+          currentPath: path,
+          addingAccount: adding,
+        );
+        if (pendingRedirect != null) return pendingRedirect;
+        if (auth != SessionAuth.signedIn) {
+          if (auth == SessionAuth.signedOut && (onOnboarding || onSignIn)) {
+            return null;
+          }
+          if (auth == SessionAuth.needsReauth && onSignIn && reauth) {
+            return null;
+          }
+        } else if (path == pending.inAppLocation) {
+          return null;
+        }
+      }
+
       switch (auth) {
         case SessionAuth.signedOut:
           if (onOnboarding || onSignIn) return null;
+          if (pending != null) return signInLocationForHost(pending.host);
           return '/onboarding';
         case SessionAuth.needsReauth:
           if (onSignIn && reauth) return null;
@@ -192,7 +227,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               : 'self';
           return '/sign-in?kind=$kind&reauth=1';
         case SessionAuth.signedIn:
-          if (onOnboarding || (onSignIn && !adding)) return homeLocation;
+          if (onOnboarding || (onSignIn && !adding)) {
+            if (pending != null) return pending.inAppLocation;
+            return homeLocation;
+          }
           return null;
       }
     },
@@ -207,7 +245,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final kind = state.uri.queryParameters['kind'] ?? 'cloud';
           final add = state.uri.queryParameters['add'] == '1';
           final reauth = state.uri.queryParameters['reauth'] == '1';
-          return SignInPage(kind: kind, addingAccount: add, reauth: reauth);
+          final url = state.uri.queryParameters['url'];
+          return SignInPage(
+            kind: kind,
+            addingAccount: add,
+            reauth: reauth,
+            initialBaseUrl: url,
+          );
         },
       ),
       StatefulShellRoute.indexedStack(
@@ -224,11 +268,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/task/:uid',
         builder: (context, state) =>
-            TaskDetailPage(uid: state.pathParameters['uid']!),
+            TaskDetailPage(uid: stripDootUid(state.pathParameters['uid']!)),
+        routes: [
+          GoRoute(
+            path: 'details',
+            redirect: (context, state) {
+              final uid = stripDootUid(state.pathParameters['uid']!);
+              return '/task/$uid';
+            },
+          ),
+        ],
       ),
       GoRoute(
         path: '/notes/new',
         builder: (context, state) => const NoteEditorPage(uid: null),
+      ),
+      GoRoute(
+        path: '/notes/:uid',
+        redirect: (context, state) {
+          final uid = stripDootUid(state.pathParameters['uid']!);
+          return '/more/notes/$uid';
+        },
+      ),
+      GoRoute(
+        path: '/project/:uid',
+        redirect: (context, state) {
+          final uid = stripDootUid(state.pathParameters['uid']!);
+          return '/more/projects/$uid';
+        },
+      ),
+      GoRoute(
+        path: '/area/:uid',
+        redirect: (context, state) {
+          final uid = stripDootUid(state.pathParameters['uid']!);
+          return '/more/areas/$uid';
+        },
       ),
       if (useCustom) ...[
         GoRoute(

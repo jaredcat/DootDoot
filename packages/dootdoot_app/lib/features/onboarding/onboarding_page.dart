@@ -1,16 +1,21 @@
 import 'package:dootdoot_design/dootdoot_design.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-class OnboardingPage extends StatelessWidget {
+import '../../core/deeplink/pending_doot_link.dart';
+import '../../core/deeplink/resolve_doot_link.dart';
+
+class OnboardingPage extends ConsumerWidget {
   const OnboardingPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     const onBrand = Colors.white;
     final onBrandMuted = Colors.white.withValues(alpha: 0.82);
+    final pending = ref.watch(pendingDootLinkProvider);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: DootTheme.onBrandOverlay,
@@ -46,7 +51,11 @@ class OnboardingPage extends StatelessWidget {
                     backgroundColor: onBrand,
                     foregroundColor: DootColors.brand,
                   ),
-                  onPressed: () => context.push('/sign-in?kind=cloud'),
+                  onPressed: () => context.push(
+                    pending == null
+                        ? '/sign-in?kind=cloud'
+                        : signInLocationForHost(pending.host),
+                  ),
                   child: const Text('Continue with tududi Cloud'),
                 ),
                 const SizedBox(height: DootSpacing.sm),
@@ -57,7 +66,11 @@ class OnboardingPage extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.7),
                     ),
                   ),
-                  onPressed: () => context.push('/sign-in?kind=self'),
+                  onPressed: () => context.push(
+                    pending == null
+                        ? '/sign-in?kind=self'
+                        : signInLocationForHost(pending.host),
+                  ),
                   child: const Text('Use self-hosted server'),
                 ),
                 const SizedBox(height: DootSpacing.md),

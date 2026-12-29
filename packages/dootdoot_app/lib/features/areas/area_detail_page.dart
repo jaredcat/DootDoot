@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:tududi_api/tududi_api.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/deeplink/copy_doot_link.dart';
+import '../../core/deeplink/doot_link.dart';
 import '../../core/edit_history/edit_commands.dart';
 import '../../core/edit_history/edit_history.dart';
 import '../../core/edit_history/edit_overlay.dart';
@@ -81,6 +83,7 @@ class AreaDetailPage extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
             actions: [
+              CopyDootLinkButton(kind: DootLinkKind.area, uid: uid),
               IconButton(
                 tooltip: 'Edit area',
                 icon: const Icon(Symbols.edit),
