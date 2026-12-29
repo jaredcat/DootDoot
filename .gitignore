@@ -35,5 +35,11 @@ Thumbs.db
 # Coverage
 coverage/
 
+# Cloudflare Worker
+workers/**/node_modules/
+workers/**/.wrangler/
+workers/**/.cloudflare/
+
+
 # SonarQube scanner working directory
 .scannerwork/

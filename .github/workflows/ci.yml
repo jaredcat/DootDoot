@@ -37,3 +37,5 @@ jobs:
           (cd packages/design && flutter test)
           (cd packages/dootdoot_app && flutter test)
           (cd apps/mobile && flutter test)
+      - name: Worker tests
+        run: node --test workers/links/test/*.test.js

@@ -6,7 +6,7 @@ permalink: /privacy-policy/
 
 # DootDoot Privacy Policy
 
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-29
 
 DootDoot is an unofficial companion app for tududi. It is not affiliated with tududi or Chris Veleris.
 
@@ -20,6 +20,7 @@ DootDoot does **not** operate a backend that stores your tasks, notes, or projec
 - **Background refresh:** with an account signed in, the app may periodically contact your configured tududi server in the background (using the stored API token) to refresh tasks and reminder schedules. Timing is controlled by the operating system. There is no DootDoot analytics or push relay involved.
 - **Purchases:** in-app purchase receipts are processed by Apple App Store / Google Play. We store a local flag that Pro is unlocked.
 - **Crash / analytics:** none by default. If optional diagnostics are added later, they will be opt-in.
+- **Share links (`dootdoot.dev`):** Copy link builds an `https://dootdoot.dev/…?host=` URL that includes the entity id and your tududi server address. If DootDoot is not installed, a stateless Cloudflare Worker on that domain redirects the browser to your tududi server. The Worker does not store those URLs, task content, or login tokens. Standard Cloudflare request logs may briefly include the request URL.
 
 ## Account deletion
 
