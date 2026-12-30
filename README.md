@@ -1,3 +1,7 @@
+<p align="center">
+  <img alt="DootDoot" src="site/public/wordmark.png" width="420">
+</p>
+
 # DootDoot
 
 Unofficial Flutter companion for [tududi](https://tududi.com).
@@ -26,16 +30,17 @@ packages/dootdoot_app/    Shared UI shell
 packages/pro_api/         Pro interfaces + free host (1-account cap)
 packages/tududi_api/      Typed tududi REST client
 packages/design/          Theme and shared UI tokens
-docs/                     Privacy policy (GitHub Pages)
-workers/links/            Cloudflare Worker for https://dootdoot.dev App Links
+docs/                     GitHub Pages redirects to dootdoot.dev legal pages
+site/                     Marketing site for https://dootdoot.dev
+workers/links/            Cloudflare Worker for https://dootdoot.dev
 ```
 
-Shareable entity links use `https://dootdoot.dev/{task|notes|project|area}/{uid}?host={tududiBaseUrl}`. If the app is not installed, the Worker redirects to that tududi server. Custom scheme fallback: `dootdoot://…`. See [`workers/links/README.md`](workers/links/README.md).
+Shareable entity links use `https://dootdoot.dev/{task|notes|project|area}/{uid}?host={tududiBaseUrl}`. If the app is not installed, the Worker redirects to that tududi server. Custom scheme fallback: `dootdoot://…`. See [`site/README.md`](site/README.md) and [`workers/links/README.md`](workers/links/README.md).
 
 Android also declares `app.tududi.com` **without** App Link verification. Cloud links still open in the browser unless you turn them on: DootDoot → App info → Open by default → Add link / supported web addresses → enable `app.tududi.com`.
 
-**Privacy policy:** <https://jaredcat.github.io/DootDoot/privacy-policy/>
-**Terms of Service:** <https://jaredcat.github.io/DootDoot/terms/>
+**Privacy policy:** <https://dootdoot.dev/privacy-policy>
+**Terms of Service:** <https://dootdoot.dev/terms>
 
 ## Setup
 

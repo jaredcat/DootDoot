@@ -65,7 +65,7 @@ class SettingsPage extends ConsumerWidget {
             leading: const Icon(Symbols.privacy_tip),
             title: const Text('Privacy policy'),
             onTap: () => launchUrl(
-              Uri.parse('https://jaredcat.github.io/DootDoot/privacy-policy/'),
+              Uri.parse('https://dootdoot.dev/privacy-policy'),
               mode: LaunchMode.externalApplication,
             ),
           ),

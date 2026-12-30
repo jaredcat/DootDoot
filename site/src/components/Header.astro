@@ -1,0 +1,30 @@
+---
+import { pagePath, SITE_NAME } from "../data/site";
+
+const pathname = pagePath(Astro.url.pathname);
+
+function current(path: string): "page" | undefined {
+	return pathname === path ? "page" : undefined;
+}
+---
+
+<header class="site-header">
+	<div class="container site-header__inner">
+		<a class="site-header__brand" href="/" aria-label={`${SITE_NAME} home`}>
+			<img src="/mark.svg" alt="" width="44" height="44" />
+			<span>{SITE_NAME}</span>
+		</a>
+		<nav class="site-header__nav" aria-label="Primary">
+			<a href="/" aria-current={current("/")}>
+				Home
+			</a>
+			<a href="/#download">Download</a>
+			<a href="/privacy-policy" aria-current={current("/privacy-policy")}>
+				Privacy
+			</a>
+			<a href="/terms" aria-current={current("/terms")}>
+				Terms
+			</a>
+		</nav>
+	</div>
+</header>

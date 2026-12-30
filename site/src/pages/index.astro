@@ -1,0 +1,116 @@
+---
+import StoreButtons from "../components/StoreButtons.astro";
+import { FAQS, SITE_DESCRIPTION, SITE_TAGLINE } from "../data/site";
+import Base from "../layouts/Base.astro";
+---
+
+<Base description={SITE_DESCRIPTION}>
+	<section class="hero">
+		<div class="container">
+			<div class="hero__content">
+				<img
+					class="hero__logo hero__logo--wide"
+					alt="DootDoot wordmark"
+					src="/wordmark.svg"
+					width="640"
+					height="217"
+				/>
+				<img
+					class="hero__logo hero__logo--compact"
+					alt="DootDoot"
+					src="/mark.svg"
+					width="256"
+					height="256"
+				/>
+				<h1>{SITE_TAGLINE}</h1>
+				<p class="hero__lead">
+					DootDoot is the unofficial tududi companion for Android. Connect to
+					tududi Cloud or a self-hosted server. Your tasks stay on your tududi
+					server.
+				</p>
+				<StoreButtons />
+			</div>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="how-heading">
+		<div class="container">
+			<h2 class="section__title" id="how-heading">
+				How it works
+			</h2>
+			<p class="section__lead">
+				Point DootDoot at the tududi server you already use, then work from
+				Today, Upcoming, and Inbox.
+			</p>
+			<div class="features">
+				<article class="feature">
+					<span class="feature__index">01</span>
+					<h3>Connect your tududi server</h3>
+					<p>
+						Sign in to tududi Cloud or any self-hosted tududi instance. DootDoot
+						talks to that server’s API.
+					</p>
+				</article>
+				<article class="feature">
+					<span class="feature__index">02</span>
+					<h3>Organize the work</h3>
+					<p>
+						Create and edit tasks, projects, areas, and notes, then search when
+						you need something back.
+					</p>
+				</article>
+				<article class="feature">
+					<span class="feature__index">03</span>
+					<h3>Open shared links in the app</h3>
+					<p>
+						Copy a task, note, project, or area link. On a phone with DootDoot
+						installed, https://dootdoot.dev opens that item in the app.
+					</p>
+				</article>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="pro-heading">
+		<div class="container pro">
+			<img
+				class="pro__icon"
+				src="/purchase-icon.png"
+				alt=""
+				width="88"
+				height="88"
+			/>
+			<div>
+				<h2 class="section__title" id="pro-heading">
+					DootDoot Pro
+				</h2>
+				<p class="section__lead">
+					The free app covers core tasks, projects, areas, notes, and search,
+					with one account. Pro is a one-time upgrade in the store build.
+				</p>
+				<ul class="pro__list">
+					<li>Calendar, goals, habits, and boards</li>
+					<li>Offline cache</li>
+					<li>Widgets</li>
+					<li>Unlimited accounts</li>
+				</ul>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="faq-heading">
+		<div class="container">
+			<h2 class="section__title" id="faq-heading">
+				FAQ
+			</h2>
+			<div class="faq">
+				{FAQS.map((item) => (
+					<details class="faq__item">
+						<summary>{item.question}</summary>
+						<p>{item.answer}</p>
+					</details>
+				))}
+			</div>
+		</div>
+	</section>
+</Base>

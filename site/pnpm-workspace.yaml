@@ -1,0 +1,4 @@
+minimumReleaseAgeExclude:
+  - "@astrojs/runtime@0.1.7"
+  - astro@7.5.5
+  - eslint-config-narwhal@2.1.30

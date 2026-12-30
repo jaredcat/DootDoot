@@ -1,0 +1,76 @@
+---
+import { GITHUB_ISSUES_URL } from "../data/site";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+	title="Request data deletion"
+	description="How to delete data DootDoot stores on your device.">
+	<article class="container legal">
+		<h1>Request data deletion — DootDoot</h1>
+
+		<p>
+			DootDoot is an unofficial companion app for tududi. It does{" "}
+			<strong>not</strong> operate a DootDoot backend that stores your tasks,
+			notes, or projects.
+		</p>
+
+		<h2>What DootDoot stores</h2>
+		<ul>
+			<li>
+				<strong>On this device only:</strong> server URL, account metadata, API
+				tokens / session material, and (if Pro offline sync is enabled) a local
+				cache of tasks and related data, plus local notification schedules.
+			</li>
+			<li>
+				<strong>Not stored by DootDoot:</strong> your tududi task/project/note
+				content lives on the tududi server you configure (
+				<a href="https://app.tududi.com">tududi Cloud</a> or self-hosted).
+				Purchases are handled by Google Play / Apple; DootDoot only keeps a
+				local “Pro unlocked” flag.
+			</li>
+		</ul>
+
+		<h2>How to delete data DootDoot holds on your device</h2>
+		<ol>
+			<li>
+				Open <strong>DootDoot</strong>.
+			</li>
+			<li>
+				Go to <strong>Settings → Accounts</strong> (or Sign out / Accounts).
+			</li>
+			<li>
+				<strong>Remove</strong> the account (or Sign out, then remove).
+			</li>
+		</ol>
+		<p>
+			This deletes local credentials, offline cache for that account, and
+			cancels pending local notifications for it. No retention period — removal
+			is immediate on the device.
+		</p>
+		<p>Uninstalling DootDoot also removes app-local data from that device.</p>
+
+		<h2>How to delete data on your tududi server</h2>
+		<p>
+			DootDoot cannot delete server-side tududi data on your behalf beyond what
+			the tududi API allows while you are signed in.
+		</p>
+		<ul>
+			<li>
+				<strong>tududi Cloud:</strong> use Profile / account settings on{" "}
+				<a href="https://app.tududi.com">app.tududi.com</a> to delete or export
+				your account per tududi’s process.
+			</li>
+			<li>
+				<strong>Self-hosted:</strong> ask your server admin, or use your
+				instance’s account deletion tools.
+			</li>
+		</ul>
+
+		<h2>Contact</h2>
+		<p>
+			Questions about DootDoot data deletion:{" "}
+			<a href={GITHUB_ISSUES_URL}>open an issue</a>.
+		</p>
+	</article>
+</Base>

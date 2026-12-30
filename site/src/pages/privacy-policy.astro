@@ -1,0 +1,92 @@
+---
+import { GITHUB_ISSUES_URL } from "../data/site";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+	title="Privacy Policy"
+	description="How DootDoot handles tududi data, on-device credentials, and share links.">
+	<article class="container legal">
+		<h1>DootDoot Privacy Policy</h1>
+		<p class="legal__updated">Last updated: 2026-12-29</p>
+
+		<p>
+			DootDoot is an unofficial companion app for tududi. It is not affiliated
+			with tududi or Chris Veleris.
+		</p>
+
+		<h2>What we collect</h2>
+		<p>
+			DootDoot does <strong>not</strong> operate a backend that stores your
+			tasks, notes, or projects.
+		</p>
+		<ul>
+			<li>
+				<strong>Your tududi data</strong> (tasks, projects, notes, etc.) is sent
+				only to the tududi server you configure — either{" "}
+				<a href="https://app.tududi.com">tududi Cloud</a> or a self-hosted
+				instance you control.
+			</li>
+			<li>
+				<strong>On-device credentials:</strong> server URL, account metadata,
+				and API tokens / session material are stored in the device’s secure
+				storage and shared preferences.
+			</li>
+			<li>
+				<strong>Local notifications:</strong> if you allow notifications, task
+				titles and due times may be stored on the device so DootDoot can
+				schedule reminders. DootDoot does not operate a push notification
+				server; alerts are local to the device.
+			</li>
+			<li>
+				<strong>Background refresh:</strong> with an account signed in, the app
+				may periodically contact your configured tududi server in the background
+				(using the stored API token) to refresh tasks and reminder schedules.
+				Timing is controlled by the operating system. There is no DootDoot
+				analytics or push relay involved.
+			</li>
+			<li>
+				<strong>Purchases:</strong> in-app purchase receipts are processed by
+				Apple App Store / Google Play. We store a local flag that Pro is
+				unlocked.
+			</li>
+			<li>
+				<strong>Crash / analytics:</strong> none by default. If optional
+				diagnostics are added later, they will be opt-in.
+			</li>
+			<li>
+				<strong>Share links (`dootdoot.dev`):</strong> Copy link builds an{" "}
+				<code>https://dootdoot.dev/…?host=</code> URL that includes the entity
+				id and your tududi server address. If DootDoot is not installed, a
+				stateless Cloudflare Worker on that domain redirects the browser to your
+				tududi server. The Worker does not store those URLs, task content, or
+				login tokens. Standard Cloudflare request logs may briefly include the
+				request URL.
+			</li>
+		</ul>
+
+		<h2>Account deletion</h2>
+		<ul>
+			<li>
+				<strong>Remove the DootDoot login from this device:</strong> Settings →
+				Sign out / Accounts → Remove. This deletes local tokens and offline
+				cache for that account.
+			</li>
+			<li>
+				<strong>Delete your tududi account or export data:</strong> use your
+				tududi server (Cloud: Profile settings; self-hosted: ask your admin).
+				DootDoot cannot delete server-side data on your behalf beyond what the
+				tududi API allows while you are signed in.
+			</li>
+		</ul>
+		<p>
+			See also <a href="/data-deletion">Request data deletion</a>.
+		</p>
+
+		<h2>Contact</h2>
+		<p>
+			For privacy questions about DootDoot,{" "}
+			<a href={GITHUB_ISSUES_URL}>open an issue</a>.
+		</p>
+	</article>
+</Base>

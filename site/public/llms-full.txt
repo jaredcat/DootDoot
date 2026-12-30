@@ -1,0 +1,35 @@
+# DootDoot
+> Unofficial tududi companion for Android. Connect to tududi Cloud or a self-hosted server. Your tasks stay on your tududi server.
+
+tududi on your Android phone.
+
+## What it is
+
+DootDoot is an unofficial Flutter companion for tududi. It is not affiliated with tududi or Chris Veleris. You connect to tududi Cloud (`https://app.tududi.com`) or any self-hosted tududi instance. Task, note, and project content stays on that tududi server.
+
+## How it works
+
+1. Connect your tududi server — sign in to tududi Cloud or a self-hosted instance.
+2. Organize the work — tasks, projects, areas, notes, and search. Free includes one account.
+3. Open shared links in the app — `https://dootdoot.dev/{task|notes|project|area}/{uid}?host=` opens the item in DootDoot when installed. If the app is not installed, the request redirects to your tududi server.
+
+## DootDoot Pro
+
+The free app covers core tasks, projects, areas, notes, and search, with one account. DootDoot Pro adds calendar, goals, habits, boards, offline cache, widgets, and unlimited accounts.
+
+## Get the app
+
+- Google Play: https://play.google.com/store/apps/details?id=com.codekitties.dootdoot
+
+## Support
+
+Issues: https://github.com/jaredcat/DootDoot/issues
+Website: https://dootdoot.dev
+
+## Machine-readable pages
+
+- Home: https://dootdoot.dev/index.md
+- Privacy Policy: https://dootdoot.dev/privacy-policy.md
+- Terms of Service: https://dootdoot.dev/terms.md
+- Request data deletion: https://dootdoot.dev/data-deletion.md
+- Agent index: https://dootdoot.dev/llms.txt

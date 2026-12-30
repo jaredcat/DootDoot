@@ -1,0 +1,24 @@
+{
+	"name": "DootDoot",
+	"short_name": "DootDoot",
+	"description": "Unofficial tududi companion for Android. Connect to tududi Cloud or a self-hosted server.",
+	"start_url": "/",
+	"display": "browser",
+	"background_color": "#1962F8",
+	"theme_color": "#1962F8",
+	"lang": "en-US",
+	"icons": [
+		{
+			"src": "/favicon.svg",
+			"type": "image/svg+xml",
+			"sizes": "any",
+			"purpose": "any"
+		},
+		{
+			"src": "/apple-touch-icon.png",
+			"type": "image/png",
+			"sizes": "180x180",
+			"purpose": "any"
+		}
+	]
+}

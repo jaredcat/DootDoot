@@ -1,18 +1,29 @@
 {
-  "name": "dootdoot-links",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --test test/*.test.js",
-    "dev": "cf dev",
-    "build": "cf build",
-    "deploy": "cf deploy",
-    "cf-typegen": "cf workers types"
-  },
-  "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.2.3",
-    "cf": "^1.4.0",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.6"
-  }
+	"name": "dootdoot-links",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"site:build": "pnpm --dir ../../site build && node scripts/copy-site.mjs",
+		"test": "node --test test/*.test.ts",
+		"dev": "pnpm site:build && cf dev",
+		"build": "pnpm site:build && cf build",
+		"deploy": "pnpm site:build && cf deploy",
+		"cf-typegen": "cf workers types",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix && pnpm format",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"check": "pnpm lint && pnpm format:check"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "^2.2.3",
+		"cf": "^1.4.0",
+		"eslint": "^10.17.0",
+		"eslint-config-narwhal": "^2.1.30",
+		"eslint-plugin-simple-import-sort": "^14.0.0",
+		"prettier": "^3.10.3",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.79.0",
+		"vite": "^8.4.6"
+	}
 }

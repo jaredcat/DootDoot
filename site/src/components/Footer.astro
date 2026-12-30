@@ -1,0 +1,33 @@
+---
+import { ORG_NAME, ORG_URL, pagePath } from "../data/site";
+
+const year = new Date().getFullYear();
+const pathname = pagePath(Astro.url.pathname);
+
+function current(path: string): "page" | undefined {
+	return pathname === path ? "page" : undefined;
+}
+---
+
+<footer class="site-footer">
+	<div class="container site-footer__inner">
+		<p class="site-footer__copy">
+			&copy;{year}{" "}
+			<a href={ORG_URL} target="_blank" rel="noopener noreferrer">
+				{ORG_NAME}
+			</a>
+			. DootDoot is unofficial and not affiliated with tududi.
+		</p>
+		<nav class="site-footer__links" aria-label="Legal">
+			<a href="/privacy-policy" aria-current={current("/privacy-policy")}>
+				Privacy
+			</a>
+			<a href="/terms" aria-current={current("/terms")}>
+				Terms
+			</a>
+			<a href="/data-deletion" aria-current={current("/data-deletion")}>
+				Delete data
+			</a>
+		</nav>
+	</div>
+</footer>

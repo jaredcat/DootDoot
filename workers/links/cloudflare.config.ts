@@ -1,11 +1,11 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig({
 	accountId: "7f99f18b7ace728b9cce32c4a414378c",
 	worker: {
 		name: "dootdoot-links",
 		compatibilityDate: "2026-12-29",
-		entrypoint: "src/index.js",
+		entrypoint: "src/index.ts",
 		workersDev: true,
 		observability: {
 			enabled: true,
@@ -18,8 +18,13 @@ export default defineConfig({
 				enabled: true,
 			},
 		},
-		domains: [
-			"dootdoot.dev",
-		],
+		assets: {
+			notFoundHandling: "404-page",
+			runWorkerFirst: true,
+		},
+		env: {
+			assets: bindings.assets(),
+		},
+		domains: ["dootdoot.dev"],
 	},
 });

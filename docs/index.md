@@ -3,12 +3,15 @@ layout: default
 title: DootDoot
 ---
 
+<link rel="canonical" href="https://dootdoot.dev/">
+<meta http-equiv="refresh" content="0; url=https://dootdoot.dev/">
+
 # DootDoot
 
-Unofficial Flutter companion for [tududi](https://tududi.com). Connect to tududi Cloud or a self-hosted instance. Not affiliated with tududi.
+This site moved to [https://dootdoot.dev/](https://dootdoot.dev/).
 
 ## Legal
 
-- [Privacy Policy](privacy-policy/)
-- [Terms of Service](terms/)
-- [Request data deletion](data-deletion/)
+- [Privacy Policy](https://dootdoot.dev/privacy-policy)
+- [Terms of Service](https://dootdoot.dev/terms)
+- [Request data deletion](https://dootdoot.dev/data-deletion)

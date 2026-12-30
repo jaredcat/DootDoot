@@ -1,0 +1,18 @@
+# DootDoot
+> Unofficial tududi companion for Android. Connect to tududi Cloud or a self-hosted server. Your tasks stay on your tududi server.
+
+Contact: https://github.com/jaredcat/DootDoot/issues
+Site: https://dootdoot.dev
+Android: https://play.google.com/store/apps/details?id=com.codekitties.dootdoot
+
+## Pages
+
+- [Home](https://dootdoot.dev/index.md): Product overview and how DootDoot works
+- [Privacy Policy](https://dootdoot.dev/privacy-policy.md): What DootDoot stores and where tududi data lives
+- [Terms of Service](https://dootdoot.dev/terms.md): App rules, unofficial status, and Pro purchases
+- [Request data deletion](https://dootdoot.dev/data-deletion.md): How to delete data DootDoot holds on a device
+
+## Optional
+
+- [Full site brief](https://dootdoot.dev/llms-full.txt): Single-file summary for agents
+- [Sitemap](https://dootdoot.dev/sitemap.xml)

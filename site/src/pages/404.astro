@@ -1,0 +1,20 @@
+---
+import { SITE_NAME } from "../data/site";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+	title="Page not found"
+	description={`That page is not on the ${SITE_NAME} site.`}
+	noindex>
+	<section class="container not-found">
+		<h1>Page not found</h1>
+		<p>
+			That URL is not a page on this site. Go back home, or download the app.
+		</p>
+		<p class="not-found__actions">
+			<a href="/">Home</a>
+			<a href="/#download">Download</a>
+		</p>
+	</section>
+</Base>
