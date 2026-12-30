@@ -1,5 +1,6 @@
 ---
 import HeroMark from "../components/HeroMark.astro";
+import HeroWordmark from "../components/HeroWordmark.astro";
 import StoreButtons from "../components/StoreButtons.astro";
 import { FAQS, SITE_DESCRIPTION, SITE_TAGLINE } from "../data/site";
 import Base from "../layouts/Base.astro";
@@ -9,13 +10,7 @@ import Base from "../layouts/Base.astro";
 	<section class="hero">
 		<div class="container">
 			<div class="hero__content">
-				<img
-					class="hero__logo hero__logo--wide"
-					alt="DootDoot wordmark"
-					src="/wordmark.svg"
-					width="640"
-					height="217"
-				/>
+				<HeroWordmark />
 				<HeroMark />
 				<h1>{SITE_TAGLINE}</h1>
 				<p class="hero__lead">

@@ -5,6 +5,7 @@ const SECOND_BEAT_MS = 200;
 const RELEASE_MS = SECOND_BEAT_MS;
 const LEFT_DRAW_MS = FIRST_BEAT_MS;
 const RIGHT_DRAW_MS = SECOND_BEAT_MS;
+const CHECK_FADE_MS = 120;
 
 const sound = {
 	context: undefined as AudioContext | undefined,
@@ -97,16 +98,20 @@ async function didFinishOffsetDraw(
 	}
 }
 
-function bindDootButton(button: HTMLButtonElement): void {
+function bindDootTarget(target: Element): void {
 	let isPressed = false;
 	let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 	let secondBeatTimer: ReturnType<typeof setTimeout> | undefined;
 	let cycle = Promise.resolve();
-	const checkStroke = asStroke(button.querySelector(".mark__check"));
-	const leftGuide = asStroke(button.querySelector(".mark__check-left"));
+	const checkStroke = asStroke(target.querySelector(".mark__check"));
+	const leftGuide = asStroke(target.querySelector(".mark__check-left"));
+	const logoFace = target.querySelector(".mark__logo-face");
 	const checkLength = checkStroke?.getTotalLength() ?? 0;
 	const leftLength = leftGuide?.getTotalLength() ?? 0;
 	const leftRemain = Math.max(0, checkLength - leftLength);
+	const hasCheckReset =
+		(target instanceof HTMLElement || target instanceof SVGElement) &&
+		target.dataset.checkReset !== undefined;
 	let beatId = 0;
 	let firstBeatEndsAt = 0;
 	let hasLeftDrawn = false;
@@ -114,13 +119,42 @@ function bindDootButton(button: HTMLButtonElement): void {
 	let hasRightStarted = false;
 
 	if (checkStroke !== undefined) {
-		showStroke(checkStroke, checkLength);
+		if (hasCheckReset) {
+			hideStroke(checkStroke, checkLength);
+		} else {
+			showStroke(checkStroke, checkLength);
+		}
 	}
 
+	const showCheckStroke = (): void => {
+		if (logoFace instanceof SVGElement || logoFace instanceof HTMLElement) {
+			logoFace.style.opacity = "1";
+			return;
+		}
+		if (checkStroke === undefined) {
+			return;
+		}
+		checkStroke.style.opacity = "1";
+	};
+
+	const hideLogoFace = (): void => {
+		if (logoFace instanceof SVGElement || logoFace instanceof HTMLElement) {
+			for (const animation of logoFace.getAnimations()) {
+				animation.cancel();
+			}
+			logoFace.style.opacity = "";
+			return;
+		}
+		if (checkStroke === undefined) {
+			return;
+		}
+		checkStroke.style.opacity = "";
+	};
+
 	const setPressed = (isDown: boolean): void => {
-		button.classList.toggle("is-pressed", isDown);
+		target.classList.toggle("is-pressed", isDown);
 		if (isDown) {
-			button.classList.remove("is-releasing");
+			target.classList.remove("is-releasing");
 		}
 	};
 
@@ -142,6 +176,30 @@ function bindDootButton(button: HTMLButtonElement): void {
 		secondBeatTimer = undefined;
 	};
 
+	const fadeCheckThenSnap = async (id: number): Promise<void> => {
+		if (checkStroke === undefined || id !== beatId) {
+			return;
+		}
+		checkStroke.style.opacity = "1";
+		const animation = checkStroke.animate([{ opacity: 1 }, { opacity: 0 }], {
+			duration: CHECK_FADE_MS,
+			easing: "ease-out",
+			fill: "forwards",
+		});
+		try {
+			await animation.finished;
+			if (id !== beatId) {
+				return;
+			}
+			animation.cancel();
+			hideStroke(checkStroke, checkLength);
+			checkStroke.style.opacity = "";
+			hideLogoFace();
+		} catch {
+			return;
+		}
+	};
+
 	const startRightDraw = async (id: number): Promise<void> => {
 		if (
 			checkStroke === undefined ||
@@ -152,13 +210,24 @@ function bindDootButton(button: HTMLButtonElement): void {
 			return;
 		}
 		hasRightStarted = true;
-		await didFinishOffsetDraw(checkStroke, 0, RIGHT_DRAW_MS);
+		const hasCompleted = await didFinishOffsetDraw(
+			checkStroke,
+			0,
+			RIGHT_DRAW_MS,
+		);
+		if (!hasCompleted || id !== beatId) {
+			return;
+		}
+		if (hasCheckReset) {
+			await fadeCheckThenSnap(id);
+		}
 	};
 
 	const startLeftDraw = async (id: number): Promise<void> => {
 		if (checkStroke === undefined || id !== beatId) {
 			return;
 		}
+		showCheckStroke();
 		const hasCompleted = await didFinishOffsetDraw(
 			checkStroke,
 			leftRemain,
@@ -181,8 +250,20 @@ function bindDootButton(button: HTMLButtonElement): void {
 		hasLeftDrawn = false;
 		hasSecondStarted = false;
 		hasRightStarted = false;
+		hideLogoFace();
+		for (const animation of checkStroke.getAnimations()) {
+			animation.cancel();
+		}
+		checkStroke.style.opacity = "";
 		stopStrokeAnimation(checkStroke);
 		hideStroke(checkStroke, checkLength);
+		if (hasCheckReset) {
+			if (logoFace instanceof SVGElement || logoFace instanceof HTMLElement) {
+				logoFace.style.opacity = "0";
+			} else {
+				checkStroke.style.opacity = "0";
+			}
+		}
 	};
 
 	const startSecondBeat = (id: number): void => {
@@ -204,9 +285,9 @@ function bindDootButton(button: HTMLButtonElement): void {
 		if (hasLeftDrawn) {
 			void startRightDraw(id);
 		}
-		button.classList.add("is-releasing");
+		target.classList.add("is-releasing");
 		releaseTimer = globalThis.setTimeout(() => {
-			button.classList.remove("is-releasing");
+			target.classList.remove("is-releasing");
 			releaseTimer = undefined;
 		}, RELEASE_MS);
 	};
@@ -250,27 +331,33 @@ function bindDootButton(button: HTMLButtonElement): void {
 		}, waitMsRemaining);
 	};
 
-	button.addEventListener("pointerdown", (event) => {
-		if (event.button !== 0) {
+	target.addEventListener("pointerdown", (event) => {
+		if (!(event instanceof PointerEvent) || event.button !== 0) {
 			return;
 		}
 		try {
-			button.setPointerCapture(event.pointerId);
+			target.setPointerCapture(event.pointerId);
 		} catch {
 			// Ignore capture failures so a press still plays if the pointer is already gone.
 		}
 		press();
 	});
-	button.addEventListener("pointerup", release);
-	button.addEventListener("pointercancel", release);
-	button.addEventListener("keydown", (event) => {
+	target.addEventListener("pointerup", release);
+	target.addEventListener("pointercancel", release);
+	target.addEventListener("keydown", (event) => {
+		if (!(event instanceof KeyboardEvent)) {
+			return;
+		}
 		if (event.repeat || (event.key !== " " && event.key !== "Enter")) {
 			return;
 		}
 		event.preventDefault();
 		press();
 	});
-	button.addEventListener("keyup", (event) => {
+	target.addEventListener("keyup", (event) => {
+		if (!(event instanceof KeyboardEvent)) {
+			return;
+		}
 		if (event.key !== " " && event.key !== "Enter") {
 			return;
 		}
@@ -281,9 +368,7 @@ function bindDootButton(button: HTMLButtonElement): void {
 
 export function bindHeroDoot(): void {
 	void ensureSound();
-	for (const button of document.querySelectorAll("[data-hero-doot]")) {
-		if (button instanceof HTMLButtonElement) {
-			bindDootButton(button);
-		}
+	for (const target of document.querySelectorAll("[data-hero-doot]")) {
+		bindDootTarget(target);
 	}
 }
