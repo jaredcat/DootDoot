@@ -1,0 +1,14 @@
+{
+	"name": "dootdoot-web",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "pnpm -r check",
+		"lint:fix": "pnpm -r lint:fix",
+		"test": "pnpm --filter dootdoot-links test && pnpm --filter dootdoot-site test",
+		"dev": "pnpm --filter dootdoot-site dev",
+		"dev:links": "pnpm --filter dootdoot-links dev",
+		"build": "pnpm -r build",
+		"deploy": "pnpm --filter dootdoot-site deploy && pnpm --filter dootdoot-links deploy"
+	}
+}

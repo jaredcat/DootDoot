@@ -3,9 +3,9 @@ import { bindings, defineConfig } from "cf/config";
 export default defineConfig({
 	accountId: "7f99f18b7ace728b9cce32c4a414378c",
 	worker: {
-		name: "dootdoot-links",
+		name: "dootdoot-site",
 		compatibilityDate: "2026-12-29",
-		entrypoint: "src/index.ts",
+		entrypoint: "src/worker/index.ts",
 		workersDev: true,
 		observability: {
 			enabled: true,
@@ -19,6 +19,7 @@ export default defineConfig({
 			},
 		},
 		assets: {
+			htmlHandling: "drop-trailing-slash",
 			notFoundHandling: "404-page",
 			runWorkerFirst: true,
 		},

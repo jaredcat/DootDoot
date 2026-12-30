@@ -4,9 +4,12 @@
 	"type": "module",
 	"scripts": {
 		"dev": "astro dev",
-		"build": "astro check && astro build",
-		"preview": "astro preview",
+		"preview": "pnpm build && vite preview",
 		"astro": "astro",
+		"build": "astro check && astro build && node scripts/copy-sitemap.mjs && vite build",
+		"deploy": "pnpm build && cf deploy --prebuilt",
+		"cf-typegen": "cf workers types",
+		"test": "node --test test/*.test.ts",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix && pnpm format",
 		"format": "prettier --write .",
@@ -20,12 +23,15 @@
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
 		"@astrojs/ts-plugin": "^1.11.1",
+		"@cloudflare/vite-plugin": "^2.2.3",
+		"cf": "^1.4.0",
 		"eslint": "^10.17.0",
 		"eslint-config-narwhal": "^2.1.30",
 		"eslint-plugin-simple-import-sort": "^14.0.0",
 		"prettier": "^3.10.3",
 		"prettier-plugin-astro": "^1.1.2",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.79.0"
+		"typescript-eslint": "^8.79.0",
+		"vite": "^8.4.6"
 	}
 }

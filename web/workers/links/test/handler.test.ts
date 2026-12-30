@@ -1,15 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import {
-	handleRequest,
-	isMarkdownRequest,
-	markdownTwinPath,
-	normalizeHost,
-	stripUid,
-} from "../src/handler.ts";
+import { handleRequest, normalizeHost, stripUid } from "../src/handler.ts";
 
-function get(pathname: string): Promise<Response> {
+function get(pathname: string): Response {
 	return handleRequest(new Request(`https://dootdoot.dev${pathname}`));
 }
 
@@ -48,41 +42,9 @@ describe("stripUid", () => {
 	});
 });
 
-describe("markdown helpers", () => {
-	test("maps page paths to markdown twins", () => {
-		assert.equal(markdownTwinPath("/"), "/index.md");
-		assert.equal(markdownTwinPath("/index.html"), "/index.md");
-		assert.equal(markdownTwinPath("/privacy-policy"), "/privacy-policy.md");
-		assert.equal(
-			markdownTwinPath("/privacy-policy.html"),
-			"/privacy-policy.md",
-		);
-		assert.equal(markdownTwinPath("/terms/"), "/terms.md");
-	});
-
-	test("detects Accept: text/markdown", () => {
-		assert.equal(
-			isMarkdownRequest(
-				new Request("https://dootdoot.dev/", {
-					headers: { accept: "text/markdown" },
-				}),
-			),
-			true,
-		);
-		assert.equal(
-			isMarkdownRequest(
-				new Request("https://dootdoot.dev/", {
-					headers: { accept: "text/html" },
-				}),
-			),
-			false,
-		);
-	});
-});
-
 describe("handleRequest", () => {
 	test("serves assetlinks.json as JSON", async () => {
-		const response = await get("/.well-known/assetlinks.json");
+		const response = get("/.well-known/assetlinks.json");
 		assert.equal(response.status, 200);
 		assert.match(
 			response.headers.get("content-type") ?? "",
@@ -102,15 +64,15 @@ describe("handleRequest", () => {
 		]);
 	});
 
-	test("does not publish an Apple app site association", async () => {
-		const wellKnown = await get("/.well-known/apple-app-site-association");
-		const root = await get("/apple-app-site-association");
+	test("does not publish an Apple app site association", () => {
+		const wellKnown = get("/.well-known/apple-app-site-association");
+		const root = get("/apple-app-site-association");
 		assert.equal(wellKnown.status, 404);
 		assert.equal(root.status, 404);
 	});
 
-	test("redirects a valid task link to the tududi host", async () => {
-		const response = await get(
+	test("redirects a valid task link to the tududi host", () => {
+		const response = get(
 			"/task/tsk_abc?host=" + encodeURIComponent("https://app.tududi.com"),
 		);
 		assert.equal(response.status, 302);
@@ -120,11 +82,11 @@ describe("handleRequest", () => {
 		);
 	});
 
-	test("redirects notes, projects, and areas and keeps a path prefix", async () => {
+	test("redirects notes, projects, and areas and keeps a path prefix", () => {
 		const host = encodeURIComponent("https://home.example/tududi");
-		const notes = await get(`/notes/n1?host=${host}`);
-		const project = await get(`/project/p1-slug?host=${host}`);
-		const area = await get(`/area/a1?host=${host}`);
+		const notes = get(`/notes/n1?host=${host}`);
+		const project = get(`/project/p1-slug?host=${host}`);
+		const area = get(`/area/a1?host=${host}`);
 		assert.equal(
 			notes.headers.get("location"),
 			"https://home.example/tududi/notes/n1",
@@ -140,9 +102,9 @@ describe("handleRequest", () => {
 	});
 
 	test("rejects missing or invalid host", async () => {
-		const missing = await get("/task/tsk_abc");
+		const missing = get("/task/tsk_abc");
 		assert.equal(missing.status, 400);
-		const bad = await get(
+		const bad = get(
 			"/task/tsk_abc?host=" + encodeURIComponent("javascript:alert(1)"),
 		);
 		assert.equal(bad.status, 400);
@@ -150,43 +112,9 @@ describe("handleRequest", () => {
 		assert.match(text, /valid tududi server/);
 	});
 
-	test("delegates marketing pages to the assets binding", async () => {
-		const environment = {
-			assets: {
-				fetch: (request: Request) => {
-					const url = new URL(request.url);
-					if (url.pathname === "/index.md") {
-						return Promise.resolve(
-							new Response("# DootDoot", {
-								headers: { "content-type": "text/markdown; charset=utf-8" },
-							}),
-						);
-					}
-					return Promise.resolve(
-						new Response("<html>home</html>", {
-							headers: { "content-type": "text/html; charset=utf-8" },
-						}),
-					);
-				},
-			},
-		} as Env;
-
-		const html = await handleRequest(
-			new Request("https://dootdoot.dev/"),
-			environment,
-		);
-		assert.equal(html.status, 200);
-		assert.match(await html.text(), /home/);
-		assert.match(html.headers.get("vary") ?? "", /Accept/i);
-
-		const markdown = await handleRequest(
-			new Request("https://dootdoot.dev/", {
-				headers: { accept: "text/markdown" },
-			}),
-			environment,
-		);
-		assert.equal(markdown.status, 200);
-		assert.match(markdown.headers.get("content-type") ?? "", /text\/markdown/);
-		assert.equal(await markdown.text(), "# DootDoot");
+	test("does not serve the marketing site", async () => {
+		const response = get("/");
+		assert.equal(response.status, 404);
+		assert.match(await response.text(), /Not found/);
 	});
 });

@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="DootDoot" src="site/public/wordmark.png" width="420">
+  <img alt="DootDoot" src="web/site/public/wordmark.png" width="420">
 </p>
 
 # DootDoot
@@ -31,11 +31,12 @@ packages/pro_api/         Pro interfaces + free host (1-account cap)
 packages/tududi_api/      Typed tududi REST client
 packages/design/          Theme and shared UI tokens
 docs/                     GitHub Pages redirects to dootdoot.dev legal pages
-site/                     Marketing site for https://dootdoot.dev
-workers/links/            Cloudflare Worker for https://dootdoot.dev
+web/                      pnpm workspace for the site and links Worker
+web/site/                 Marketing site for https://dootdoot.dev
+web/workers/links/        App Links Worker for self-hosted entity URLs
 ```
 
-Shareable entity links use `https://dootdoot.dev/{task|notes|project|area}/{uid}?host={tududiBaseUrl}`. If the app is not installed, the Worker redirects to that tududi server. Custom scheme fallback: `dootdoot://…`. See [`site/README.md`](site/README.md) and [`workers/links/README.md`](workers/links/README.md).
+Shareable entity links use `https://dootdoot.dev/{task|notes|project|area}/{uid}?host={tududiBaseUrl}`. If the app is not installed, the Worker redirects to that tududi server. Custom scheme fallback: `dootdoot://…`. See [`web/README.md`](web/README.md).
 
 Android also declares `app.tududi.com` **without** App Link verification. Cloud links still open in the browser unless you turn them on: DootDoot → App info → Open by default → Add link / supported web addresses → enable `app.tududi.com`.
 

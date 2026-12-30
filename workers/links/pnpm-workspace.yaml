@@ -1,4 +1,0 @@
-allowBuilds:
-  workerd: true
-minimumReleaseAgeExclude:
-  - eslint-config-narwhal@2.1.30

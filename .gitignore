@@ -35,16 +35,14 @@ Thumbs.db
 # Coverage
 coverage/
 
-# Marketing site
-site/node_modules/
-site/dist/
-site/.astro/
-
-# Cloudflare Worker
-workers/**/node_modules/
-workers/**/.wrangler/
-workers/**/.cloudflare/
-workers/**/public/
+# Web workspace
+web/node_modules/
+web/site/dist/
+web/site/.astro/
+web/site/.cloudflare/
+web/workers/**/node_modules/
+web/workers/**/.wrangler/
+web/workers/**/.cloudflare/
 
 
 # SonarQube scanner working directory

@@ -20,6 +20,7 @@ export default defineConfig(
 			"public/**",
 			"**/*.astro",
 			"src/env.d.ts",
+			"**/.cloudflare/**",
 		],
 	},
 	{
@@ -44,6 +45,12 @@ export default defineConfig(
 		rules: {
 			"simple-import-sort/imports": "error",
 			"simple-import-sort/exports": "error",
+		},
+	},
+	{
+		files: ["**/*.test.ts"],
+		rules: {
+			"@typescript-eslint/no-floating-promises": "off",
 		},
 	},
 	{

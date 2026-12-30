@@ -1,0 +1,15 @@
+packages:
+  - site
+  - workers/links
+
+allowBuilds:
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - "@astrojs/runtime@0.1.7"
+  - astro@7.5.5
+  - eslint-config-narwhal@2.1.30
+
+overrides:
+  css-what@>=2.0.0 <8.1.0: ^8.1.0
+  domutils@>=1.0.0 <=4.0.2: ^4.1.0
