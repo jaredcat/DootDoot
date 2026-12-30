@@ -60,6 +60,7 @@ a:hover {
 a:focus-visible,
 .store-btn:focus-visible,
 .site-header__brand:focus-visible,
+.hero__doot:focus-visible,
 .faq__item summary:focus-visible {
 	outline: 2px solid var(--color-accent);
 	outline-offset: 3px;
@@ -200,6 +201,87 @@ p {
 
 .hero__logo {
 	margin-bottom: 2rem;
+}
+
+.hero__doot {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	line-height: 0;
+}
+
+.hero__mark {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+
+.mark__body {
+	transform-box: fill-box;
+	transform-origin: center bottom;
+}
+
+.mark__ray-window {
+	y: 130px;
+	height: 210px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.mark__body {
+		transition: transform 130ms ease;
+	}
+
+	.hero__doot.is-pressed .mark__body {
+		transform: translateY(8%) scale(0.9);
+	}
+
+	.hero__doot.is-pressed .mark__ray-window {
+		animation: ray-wipe 54ms ease-out forwards;
+	}
+
+	.hero__doot.is-releasing .mark__body {
+		animation: mark-pop 200ms cubic-bezier(0.2, 1.35, 0.3, 1);
+	}
+
+	.hero__doot.is-releasing .mark__ray-window {
+		animation: ray-grow 200ms ease-out;
+	}
+}
+
+@keyframes ray-wipe {
+	from {
+		y: 130px;
+		height: 210px;
+	}
+	to {
+		y: 130px;
+		height: 0px;
+	}
+}
+
+@keyframes ray-grow {
+	from {
+		y: 340px;
+		height: 0px;
+	}
+	to {
+		y: 130px;
+		height: 210px;
+	}
+}
+
+@keyframes mark-pop {
+	0% {
+		transform: translateY(8%) scale(0.9);
+	}
+	70% {
+		transform: translateY(-3%) scale(1.04);
+	}
+	100% {
+		transform: translateY(0) scale(1);
+	}
 }
 
 @media (prefers-reduced-motion: no-preference) {

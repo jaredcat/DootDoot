@@ -10,7 +10,7 @@ class CompletionSound {
 
   static final CompletionSound instance = CompletionSound._();
 
-  static const _asset = 'sounds/doot_click_warm.mp3';
+  static const _asset = 'sounds/doot_click.mp3';
 
   final AudioContext _context = AudioContext(
     android: const AudioContextAndroid(

@@ -1,4 +1,5 @@
 ---
+import HeroMark from "../components/HeroMark.astro";
 import StoreButtons from "../components/StoreButtons.astro";
 import { FAQS, SITE_DESCRIPTION, SITE_TAGLINE } from "../data/site";
 import Base from "../layouts/Base.astro";
@@ -15,13 +16,7 @@ import Base from "../layouts/Base.astro";
 					width="640"
 					height="217"
 				/>
-				<img
-					class="hero__logo hero__logo--compact"
-					alt="DootDoot"
-					src="/mark.svg"
-					width="256"
-					height="256"
-				/>
+				<HeroMark />
 				<h1>{SITE_TAGLINE}</h1>
 				<p class="hero__lead">
 					DootDoot is the unofficial tududi companion for Android. Connect to
@@ -113,4 +108,10 @@ import Base from "../layouts/Base.astro";
 			</div>
 		</div>
 	</section>
+
+	<script>
+		import { bindHeroDoot } from "../scripts/hero-doot";
+
+		bindHeroDoot();
+	</script>
 </Base>
